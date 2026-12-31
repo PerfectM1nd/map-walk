@@ -30,10 +30,10 @@ export function decalMatrix(d, m = new THREE.Matrix4()) { // Front (−Z) смо
 
 export const FONT = { mono: '700 {}px "Roboto Mono", monospace', wide: '400 {}px Michroma, sans-serif' };
 
-function drawDecal(d) {
-  const maxPx = 1024, k = Math.min(48, maxPx / d.w, maxPx / d.h);
-  const cv = document.createElement('canvas'); cv.width = Math.max(4, Math.round(d.w * k)); cv.height = Math.max(4, Math.round(d.h * k));
-  const g = cv.getContext('2d'); g.scale(cv.width / d.w, cv.height / d.h);
+const pxOf = (d, q) => { const k = Math.min(48, 1024 / d.w, 1024 / d.h) * q; return [Math.max(4, Math.round(d.w * k)), Math.max(4, Math.round(d.h * k))]; };
+/** Рисует графику d в прямоугольник (x, y, w, h) холста g; всё, что выходит за край, обрезается. */
+function drawDecal(g, d, x, y, w, h) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); g.scale(w / d.w, h / d.h);
   for (const i of d.items) {
     g.save(); g.fillStyle = g.strokeStyle = i.c; g.globalAlpha = i.o ?? 1;
     if (i.t === 'rect') { g.translate(i.x + i.w / 2, i.y + i.h / 2); if (i.rot) g.rotate(i.rot * Math.PI / 180); g.fillRect(-i.w / 2, -i.h / 2, i.w, i.h); }
@@ -48,7 +48,13 @@ function drawDecal(d) {
     }
     g.restore();
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  g.restore();
+}
+/** Раскладка уникальной графики по листам 4096×4096 полками; возвращает листы и место каждой картинки. */
+function packDecals(list, q) {
+  const S = 4096, PAD = 6, it = list.map((d) => ({ d, s: pxOf(d, q) })).sort((a, b) => b.s[1] - a.s[1]), pages = []; let x = S, y = 0, row = 0, page = null;
+  for (const o of it) { const [w, h] = o.s; if (x + w + PAD > S) { x = PAD; y += row; row = h + PAD; } if (!page || y + h + PAD > S) { page = { items: [], h: 0 }; pages.push(page); x = PAD; y = PAD; row = h + PAD; } o.x = x; o.y = y; o.page = pages.length - 1; page.items.push(o); page.h = Math.max(page.h, y + h + PAD); x += w + PAD; }
+  return pages.map((p) => { const cv = document.createElement('canvas'); cv.width = S; cv.height = Math.min(S, 2 ** Math.ceil(Math.log2(p.h))); const g = cv.getContext('2d'); for (const o of p.items) drawDecal(g, o.d, o.x, o.y, ...o.s); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, W: S, H: cv.height, items: p.items }; });
 }
 
 export function buildMap(map, uniforms) {
@@ -93,7 +99,7 @@ export function buildMap(map, uniforms) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vWP; varying vec3 vWN;
         uniform highp usampler2D uIds; uniform highp sampler2D uRooms; uniform vec4 uBox; uniform float uSky; uniform vec3 uCutC; uniform float uGain;
-        int roomId(vec3 p){ int k=int(floor((p.y+14.)/14.)); ivec2 c=ivec2(floor(p.xz-uBox.xy)); if(k<0||k>=${SLICES}||c.x<0||c.y<0||c.x>=int(uBox.z)||c.y>=int(uBox.w)) return 0; return int(texelFetch(uIds, ivec2(c.x, k*int(uBox.w)+c.y),0).r); }`)
+        int roomId(vec3 p){ int k=int(floor((p.y+14.6)/14.)); /* граница ярусов чуть ниже пола: иначе пиксель на кромке стены берёт свет комнаты под ней */ ivec2 c=ivec2(floor(p.xz-uBox.xy)); if(k<0||k>=${SLICES}||c.x<0||c.y<0||c.x>=int(uBox.z)||c.y>=int(uBox.w)) return 0; return int(texelFetch(uIds, ivec2(c.x, k*int(uBox.w)+c.y),0).r); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec3 wn=normalize(vWN); int rid=roomId(vWP+wn*.35);
           if(rid>0){
@@ -127,7 +133,7 @@ export function buildMap(map, uniforms) {
   for (const p of map.parts) {
     if (p.t >= 1) continue; const c = cls(p), tiny = !p.col && !p.sh && c !== 'glass' && p.n !== 'Cliff', shell = SHELL.test(p.n), S = tiny ? 56 : 96;
     const cell = shell || p.n === 'Cliff' ? '' : Math.floor(p.p[0] / S) + ',' + Math.floor(p.p[2] / S) + (tiny ? ',' + Math.floor((p.p[1] + 1) / 14) : '');
-    const wide = tiny && [...p.s].sort((x, y) => x - y)[1] > 0.85; // широкие накладки участвуют в мягких тенях, иначе сквозь них видны тени стены
+    const wide = tiny && [...p.s].sort((x, y) => x - y)[1] > 0.3; // широкие накладки участвуют в мягких тенях, иначе сквозь них видны тени стены
     const k = [p.k === 'c' && tiny && p.s[1] < 1 ? 'C' : p.k, c, p.sh ? 1 : 0, p.n === 'Cliff' ? 1 : 0, tiny ? 1 : 0, shell ? 1 : 0, cell, wide ? 1 : 0, LINE.test(p.n) ? 1 : 0].join('|'); (buckets.get(k) || buckets.set(k, []).get(k)).push(p);
   }
   const m4 = new THREE.Matrix4();
@@ -139,14 +145,16 @@ export function buildMap(map, uniforms) {
     (mt === 'glass' || (tiny === '1' && wide === '0') ? noAO : cl === '1' ? far : root).add(im); im.renderOrder = mt === 'glass' ? 5 : shell === '1' ? -2 : 0; if (tiny === '1' && mt !== 'neon' && line === '0') small.push(im); dispose.push(im);
   }
   // ── графика ──
-  const cache = new Map(), plane = new THREE.PlaneGeometry(1, 1); plane.rotateY(Math.PI); dispose.push(plane);
+  const cache = new Map(); // одинаковая графика рисуется один раз, вся графика карты лежит на 1–3 листах и выводится одним вызовом на лист
   for (const d of map.decals) { const key = d.w + '|' + d.h + '|' + JSON.stringify(d.items); (cache.get(key) || cache.set(key, []).get(key)).push(d); }
-  const nv = new THREE.Vector3();
-  for (const list of cache.values()) { // одинаковая графика рисуется одним вызовом
-    const t = drawDecal(list[0]), mat = inject(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false, clippingPlanes: clip }), false);
-    const me = new THREE.InstancedMesh(plane, mat, list.length); me.receiveShadow = true; me.renderOrder = 2;
-    list.forEach((d, i) => { decalMatrix(d, m4); nv.set(0, 0, -1).transformDirection(m4); m4.multiply(new THREE.Matrix4().makeScale(d.w, d.h, 1)); for (const k of [0, 1, 2]) m4.elements[12 + k] += nv.getComponent(k) * 0.05; me.setMatrixAt(i, m4); });
-    noAO.add(me); dispose.push(t, mat, me);
+  const same = new Map([...cache.values()].map((l) => [l[0], l])), v = new THREE.Vector3(), nv = new THREE.Vector3();
+  for (const pg of packDecals([...same.keys()], uniforms.decalScale || 1)) {
+    const P = [], N = [], UV = [], X = [];
+    for (const o of pg.items) for (const d of same.get(o.d)) { decalMatrix(d, m4); nv.set(0, 0, -1).transformDirection(m4); const k = P.length / 3; // лицо смотрит на −Z: право зрителя — это −X
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((0.5 - a) * d.w, (0.5 - b) * d.h, 0).applyMatrix4(m4).addScaledVector(nv, 0.05); P.push(v.x, v.y, v.z); N.push(nv.x, nv.y, nv.z); UV.push((o.x + a * o.s[0]) / pg.W, 1 - (o.y + b * o.s[1]) / pg.H); } X.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(X);
+    const mat = inject(new THREE.MeshStandardMaterial({ map: pg.t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false, clippingPlanes: clip }), false);
+    const me = new THREE.Mesh(g, mat); me.receiveShadow = true; me.renderOrder = 2; me.frustumCulled = false; noAO.add(me); dispose.push(pg.t, mat, g);
   }
   Object.values(mats).forEach((m) => dispose.push(m));
   return { root, noAO, far, small, dispose() { root.removeFromParent(); dispose.forEach((d) => d.dispose()); } };

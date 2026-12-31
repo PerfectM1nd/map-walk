@@ -24,7 +24,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.2), sun = new THREE
 sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12;
 scene.add(hemi, sun, sun.target);
 const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 999);
-const uniforms = { planes: [plane], uSky: { value: 0.1 }, uCutC: { value: new THREE.Color('#17181a') }, uGain: { value: 1 }, neon: 2.2 };
+const uniforms = { planes: [plane], uSky: { value: 0.1 }, uCutC: { value: new THREE.Color('#17181a') }, uGain: { value: 1 }, neon: 2.2, decalScale: coarse ? 0.6 : 1 };
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: coarse ? 0 : 4 }));
 composer.addPass(new RenderPass(scene, camera));
@@ -32,9 +32,12 @@ let hidden = [];
 const ao = new GTAOPass(scene, camera, 4, 4); ao.normalMaterial.clippingPlanes = [plane]; ao.normalMaterial.side = THREE.DoubleSide;
 ao.updateGtaoMaterial({ radius: 3.2, distanceExponent: 1.4, thickness: 2, scale: 1.25, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
 ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1.4, rings: 2, samples: 12 }); ao.blendIntensity = 0.85;
-// мягкое затенение считается без сглаживания, поэтому на кромках бегут точки: усредняем соседние пиксели и не даём одиночным тёмным проступать
-ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', `vec2 px = 1. / vec2(textureSize(tDiffuse, 0)); vec4 mid = texture2D( tDiffuse, vUv ), sum = mid * 4.;
-  for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) if (i != 0 || j != 0) sum += texture2D( tDiffuse, vUv + px * vec2(i, j) ) * (i == 0 || j == 0 ? 2. : 1.); vec4 texel = max(sum / 16., mid);`);
+// мягкое затенение ошибается на стыках граней: по кромкам и углам бегут светлые и тёмные пиксели.
+// Берём медиану девяти соседних значений: цепочка пикселей в окне 3×3 — это всего три значения, она отбрасывается (сортировка тройками, без циклов)
+ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('void main() {', `float at(vec2 o) { return texture2D(tDiffuse, vUv + o / vec2(textureSize(tDiffuse, 0))).r; }
+  void main() { vec3 a = vec3(at(vec2(-1, -1)), at(vec2(0, -1)), at(vec2(1, -1))), b = vec3(at(vec2(-1, 0)), at(vec2(0, 0)), at(vec2(1, 0))), c = vec3(at(vec2(-1, 1)), at(vec2(0, 1)), at(vec2(1, 1)));
+  vec3 t = min(a, b); b = max(a, b); a = t; t = min(b, c); c = max(b, c); b = t; t = min(a, b); b = max(a, b); a = t;
+  float lo = max(max(a.x, a.y), a.z), hi = min(min(c.x, c.y), c.z), md = max(min(b.x, b.y), min(max(b.x, b.y), b.z)), m = max(min(lo, md), min(max(lo, md), hi));`).replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = vec4(vec3(m), 1.);');
 const aoR = ao.render.bind(ao); ao.render = (...a) => { hidden.forEach((o) => { o.visible = false; }); sky.visible = false; aoR(...a); hidden.forEach((o) => { o.visible = true; }); sky.visible = true; };
 if (!coarse) composer.addPass(ao);
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.35, 0.7, 1.0); composer.addPass(bloom);
