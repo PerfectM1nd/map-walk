@@ -57,6 +57,32 @@ function packDecals(list, q) {
   return pages.map((p) => { const cv = document.createElement('canvas'); cv.width = S; cv.height = Math.min(S, 2 ** Math.ceil(Math.log2(p.h))); const g = cv.getContext('2d'); for (const o of p.items) drawDecal(g, o.d, o.x, o.y, ...o.s); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, W: S, H: cv.height, items: p.items }; });
 }
 
+/**
+ * Срез по этажам. Плоскость отсечения оставила бы стены полыми, и на срезе мигали бы внутренние грани соседних деталей (у них общие координаты).
+ * Поэтому деталь укорачивается до высоты среза прямо в вершинном шейдере и остаётся сплошной; то, что целиком выше, схлопывается в точку.
+ * Наклонные детали укорачивать нельзя (исказятся) — их по-прежнему режет плоскость.
+ */
+const CUT_GLSL = `uniform float uCut;
+vec4 cutTop(vec4 p, mat4 m){ if(uCut>500.) return p; vec3 c=abs(vec3(m[0].y,m[1].y,m[2].y)); float h=max(max(c.x,c.y),c.z);
+  if(c.x+c.y+c.z>h*1.001) return p; if(m[3].y-h*.5>=uCut-.02) return vec4(m[3].xyz,1.); p.y=min(p.y,uCut-.01); return p; }`;
+/** Подключает срез к шейдеру материала: положение вершины, тени и (через varying vWP) освещение считаются по укороченной детали. */
+export function solidCut(sh, uCut) {
+  sh.uniforms.uCut = uCut;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + CUT_GLSL)
+    .replace('#include <project_vertex>', `vec4 mvPosition=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        mvPosition=cutTop(instanceMatrix*mvPosition, instanceMatrix);
+      #endif
+      mvPosition=modelViewMatrix*mvPosition; gl_Position=projectionMatrix*mvPosition;`)
+    .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(DISTANCE) || defined(USE_SHADOWMAP) || defined(USE_TRANSMISSION) || NUM_SPOT_LIGHT_COORDS > 0
+      vec4 worldPosition=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        worldPosition=cutTop(instanceMatrix*worldPosition, instanceMatrix);
+      #endif
+      worldPosition=modelMatrix*worldPosition;
+      #endif`);
+}
+
 export function buildMap(map, uniforms) {
   const root = new THREE.Group(), noAO = new THREE.Group(), far = new THREE.Group(); root.add(noAO, far); // far — скалы на фоне, в плане скрыты
   const dispose = [];
@@ -88,17 +114,18 @@ export function buildMap(map, uniforms) {
 
   const inject = (mat, cap) => {
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, U);
+      Object.assign(sh.uniforms, U); solidCut(sh, uniforms.uCut);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
-        .replace('#include <project_vertex>', `#include <project_vertex>
+        .replace('vec4 mvPosition=vec4(transformed,1.);', `
         { vec4 wp = vec4(transformed,1.); vec3 wn = objectNormal;
         #ifdef USE_INSTANCING
-          wp = instanceMatrix*wp; mat3 im2=mat3(instanceMatrix); wn /= vec3(dot(im2[0],im2[0]),dot(im2[1],im2[1]),dot(im2[2],im2[2])); wn = im2*wn;
+          wp = cutTop(instanceMatrix*wp, instanceMatrix); mat3 im2=mat3(instanceMatrix); wn /= vec3(dot(im2[0],im2[0]),dot(im2[1],im2[1]),dot(im2[2],im2[2])); wn = im2*wn;
         #endif
-        vWP=(modelMatrix*wp).xyz; vWN=normalize(mat3(modelMatrix)*wn); }`);
+        vWP=(modelMatrix*wp).xyz; vWN=normalize(mat3(modelMatrix)*wn); }
+        vec4 mvPosition=vec4(transformed,1.);`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vWP; varying vec3 vWN;
-        uniform highp usampler2D uIds; uniform highp sampler2D uRooms; uniform vec4 uBox; uniform float uSky; uniform vec3 uCutC; uniform float uGain;
+        uniform highp usampler2D uIds; uniform highp sampler2D uRooms; uniform vec4 uBox; uniform float uSky; uniform vec3 uCutC; uniform float uGain; uniform float uCut;
         int roomId(vec3 p){ int k=int(floor((p.y+14.6)/14.)); /* граница ярусов чуть ниже пола: иначе пиксель на кромке стены берёт свет комнаты под ней */ ivec2 c=ivec2(floor(p.xz-uBox.xy)); if(k<0||k>=${SLICES}||c.x<0||c.y<0||c.x>=int(uBox.z)||c.y>=int(uBox.w)) return 0; return int(texelFetch(uIds, ivec2(c.x, k*int(uBox.w)+c.y),0).r); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec3 wn=normalize(vWN); int rid=roomId(vWP+wn*.35);
@@ -110,7 +137,7 @@ export function buildMap(map, uniforms) {
               vec3 ab=B.xyz-A.xyz; float t=clamp(dot(vWP-A.xyz,ab)/max(dot(ab,ab),1e-3),0.,1.); vec3 L=A.xyz+ab*t-vWP; float d2=dot(L,L), d=sqrt(d2);
               float nl=max(dot(wn,L)/max(d,.01)*.8+.2,0.); float w=max(1.-pow(d/(A.w*1.35),4.),0.); irr+=C.rgb*nl*w*w/(1.+d2/70.); }
             reflectedLight.directDiffuse+=irr*uGain*diffuseColor.rgb; } }`)
-        .replace('#include <opaque_fragment>', `${cap ? 'if(!gl_FrontFacing) outgoingLight=uCutC;' : ''}\n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `${cap ? 'if(!gl_FrontFacing||(uCut<500.&&vWP.y>uCut-.3)) outgoingLight=uCutC;' : ''}\n#include <opaque_fragment>`);
     };
     mat.customProgramCacheKey = () => 'room' + cap;
     return mat;
@@ -120,7 +147,7 @@ export function buildMap(map, uniforms) {
   const mats = {
     matte: inject(new THREE.MeshStandardMaterial({ ...base, roughness: 0.82, metalness: 0 }), true),
     satin: inject(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0.02 }), true),
-    neon: new THREE.MeshBasicMaterial({ clippingPlanes: clip }),
+    neon: Object.assign(new THREE.MeshBasicMaterial({ clippingPlanes: clip }), { onBeforeCompile: (sh) => solidCut(sh, uniforms.uCut), customProgramCacheKey: () => 'neoncut' }),
     glass: inject(new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false, clippingPlanes: clip }), false),
   };
   const cls = (p) => p.m === 'Neon' ? 'neon' : p.m === 'Glass' ? 'glass' : (p.m === 'Concrete' || p.m === 'Rock' || p.m === 'Fabric' || p.m === 'Ground') ? 'matte' : 'satin';

@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildMap, makeSky } from './scene.js';
+import { buildMap, makeSky, solidCut } from './scene.js';
 import { Walker, BODY } from './walker.js';
 import { MAPS } from './maps/index.js';
 
@@ -24,12 +24,12 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.2), sun = new THREE
 sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12;
 scene.add(hemi, sun, sun.target);
 const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 999);
-const uniforms = { planes: [plane], uSky: { value: 0.1 }, uCutC: { value: new THREE.Color('#17181a') }, uGain: { value: 1 }, neon: 2.2, decalScale: coarse ? 0.6 : 1 };
+const uniforms = { planes: [plane], uCut: { value: 999 }, uSky: { value: 0.1 }, uCutC: { value: new THREE.Color('#17181a') }, uGain: { value: 1 }, neon: 2.2, decalScale: coarse ? 0.6 : 1 };
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: coarse ? 0 : 4 }));
 composer.addPass(new RenderPass(scene, camera));
 let hidden = [];
-const ao = new GTAOPass(scene, camera, 4, 4); ao.normalMaterial.clippingPlanes = [plane]; ao.normalMaterial.side = THREE.DoubleSide;
+const ao = new GTAOPass(scene, camera, 4, 4); ao.normalMaterial.clippingPlanes = [plane]; ao.normalMaterial.side = THREE.DoubleSide; ao.normalMaterial.onBeforeCompile = (sh) => solidCut(sh, uniforms.uCut);
 ao.updateGtaoMaterial({ radius: 3.2, distanceExponent: 1.4, thickness: 2, scale: 1.25, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
 ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1.4, rings: 2, samples: 12 }); ao.blendIntensity = 0.85;
 // мягкое затенение ошибается на стыках граней: по кромкам и углам бегут светлые и тёмные пиксели.
@@ -197,7 +197,7 @@ function frame() {
   }
   // срез
   if (cutY !== cutTo) { if (cutTo > 500) { cutY = cutY > 60 ? cutTo : cutY + dt * 60; } else { if (cutY > 60) cutY = 60; const d = cutTo - cutY; cutY = Math.abs(d) < 0.05 ? cutTo : cutY + d * Math.min(1, dt * 9); } }
-  plane.constant = cutY; uniforms.uGain.value = (S.map.meta.env.gain ?? 1) * (cutY < 500 ? 0.62 : 1); // в разрезе комнаты дополнительно освещает солнце
+  plane.constant = uniforms.uCut.value = cutY; uniforms.uGain.value = (S.map.meta.env.gain ?? 1) * (cutY < 500 ? 0.62 : 1); // в разрезе комнаты дополнительно освещает солнце
   // комната камеры: дымка её цвета
   const q = S.map.rooms.find((r) => camera.position.x > r.r[0] && camera.position.x < r.r[2] && camera.position.z > r.r[1] && camera.position.z < r.r[3] && camera.position.y > (r.volY ?? r.y) && camera.position.y < r.y + r.h && cutY > r.y + r.h);
   const E = S.map.meta.env, far = !S.walk && S.view !== 'shot';
