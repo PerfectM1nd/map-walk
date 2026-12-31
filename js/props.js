@@ -117,7 +117,7 @@ P.shelf = function (x, y, z, yaw, { w = 10, h = 9, d = 3, c = this.C.main, box =
   return this.at(x, y, z, yaw, () => {
     for (const s of [-1, 1]) for (const k of [-1, 1]) this.bx(s * (w / 2 - 0.2), 0, k * (d / 2 - 0.2), 0.4, h, 0.4, c, { n: 'ShelfPost' });
     for (let i = 0; i < n; i++) {
-      const yy = 0.5 + i * (h - 0.8) / n; this.bx(0, yy, 0, w, 0.3, d, D, { n: 'ShelfDeck' }); this.bx(-w * 0.28, yy + 0.02, d / 2, w * 0.16, 0.26, 0.08, W, { ...F, n: 'ShelfTag' });
+      const yy = 0.5 + i * (h - 0.8) / n; this.bx(0, yy, 0, w, 0.3, d, D, { n: 'ShelfDeck' }); this.bx(-w * 0.28, yy - 0.05, d / 2, w * 0.16, 0.42, 0.14, W, { ...F, n: 'ShelfTag' });
       let q = -w / 2 + 0.7; while (q < w / 2 - 1.6) { const bw = 1.4 + this.rand() * 1.6; if (this.rand() > 0.22 && q + bw < w / 2 - 0.5) this.bx(q + bw / 2, yy + 0.3, 0, bw, 1.1 + this.rand() * 0.9, d - 0.7, this.rand() > 0.72 ? c : box, { n: 'ShelfBox' }); q += bw + 0.25; }
     }
     const L = Math.hypot(w - 0.6, h - 1.4), a = Math.atan2(h - 1.4, w - 0.6) * 180 / Math.PI; for (const k of [-1, 1]) this.part('b', [0, h / 2, -d / 2 + 0.12], [L, 0.16, 0.1], tone(c, 0.7), { ...F, r: [0, 0, k * a], n: 'ShelfBrace' });

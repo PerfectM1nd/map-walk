@@ -32,6 +32,9 @@ let hidden = [];
 const ao = new GTAOPass(scene, camera, 4, 4); ao.normalMaterial.clippingPlanes = [plane]; ao.normalMaterial.side = THREE.DoubleSide;
 ao.updateGtaoMaterial({ radius: 3.2, distanceExponent: 1.4, thickness: 2, scale: 1.25, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
 ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1.4, rings: 2, samples: 12 }); ao.blendIntensity = 0.85;
+// мягкое затенение считается без сглаживания, поэтому на кромках бегут точки: усредняем соседние пиксели и не даём одиночным тёмным проступать
+ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', `vec2 px = 1. / vec2(textureSize(tDiffuse, 0)); vec4 mid = texture2D( tDiffuse, vUv ), sum = mid * 4.;
+  for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) if (i != 0 || j != 0) sum += texture2D( tDiffuse, vUv + px * vec2(i, j) ) * (i == 0 || j == 0 ? 2. : 1.); vec4 texel = max(sum / 16., mid);`);
 const aoR = ao.render.bind(ao); ao.render = (...a) => { hidden.forEach((o) => { o.visible = false; }); sky.visible = false; aoR(...a); hidden.forEach((o) => { o.visible = true; }); sky.visible = true; };
 if (!coarse) composer.addPass(ao);
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.35, 0.7, 1.0); composer.addPass(bloom);
@@ -174,7 +177,7 @@ function drawLabels() {
     e.style.visibility = hit ? 'hidden' : ''; if (!hit) { used.push([x, y, W]); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   }
 }
-const SMALL_FAR = coarse ? 60 : 90; // дальше этого мелочь не рисуется
+const SMALL_FAR = coarse ? 80 : 130; // дальше этого мелочь не рисуется
 const timer = new THREE.Timer(); timer.connect(document);
 const wish = new THREE.Vector3(); let shadowKey = '';
 function frame() {
@@ -198,6 +201,7 @@ function frame() {
   lerpC.set(q?.light?.haze || E.fog.c); const fd = q ? (q.light?.hd ?? 0.004) : far ? E.fog.d * 0.45 / (S.k || 1) : E.fog.d, kf = S.still ? 1 : Math.min(1, dt * 5);
   scene.fog.color.lerp(lerpC, kf); scene.fog.density += (fd - scene.fog.density) * kf;
   if (S.walk) { const n = q ? q.name : 'Двор'; if (n !== S.room) { S.room = n; $('room').textContent = n; } }
+  const near = S.walk ? 0.35 : 2; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } // чем дальше ближняя граница, тем точнее глубина и тем меньше мигают тонкие накладки
   sky.position.copy(camera.position);
   for (const m of S.built.small) m.visible = !S.walk || m.boundingSphere.center.distanceTo(camera.position) - m.boundingSphere.radius < SMALL_FAR;
   const key = S.i + ':' + cutY.toFixed(2); if (key !== shadowKey) { renderer.shadowMap.needsUpdate = true; shadowKey = key; }

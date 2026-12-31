@@ -3,6 +3,8 @@
 //   b = Block, c = CylinderPart (ось X), w = WedgePart (подъём к +Z), s = Ball.
 // Единица = 1 stud. Персонаж ≈ 5 studs, дверь 6×8, этаж к этажу 14.
 
+import { separate } from './joints.js';
+
 export const FLOOR = 14;          // шаг этажа
 const T_IN = 0.5, T_OUT = 1;      // толщина внутренней и наружной «кожи» стены
 const EPS = 1e-4;
@@ -537,6 +539,7 @@ export class MapBuilder {
     for (const l of this.lights) if (!l.room) { // привязка света к комнате
       const m = l.a.map((v, i) => (v + l.b[i]) / 2), q = this.roomAt(...m); l.room = q ? q.idx : 0;
     }
+    this.moved = separate(this.parts);
     return { meta: this.meta, parts: this.parts, decals: this.decals, lights: this.lights, rooms: this.rooms, openings: this.openings, markers: this.markers, shots: this.shots };
   }
 }

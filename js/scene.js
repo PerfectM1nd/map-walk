@@ -122,20 +122,21 @@ export function buildMap(map, uniforms) {
   // Крупная оболочка рисуется первой и закрывает то, что за стенами; остальное разбито на участки, чтобы невидимое отсекалось.
   // Мелочь (без коллизии и тени) не участвует в мягких тенях и в прогулке прячется вдали.
   const SOFT = /^(MonitorGlow|ScreenGlow|DispenserGlow|PodScreen|HangScreen|KioskGlow)$/; // экраны светят слабее ламп, чтобы на них читался рисунок
+  const LINE = /^(Seam|Belt|Cornice|Skirting|Ledge)$/; // линии стен видны всегда, чтобы ничего не появлялось рывком
   const SHELL = /^(Floor|Ceiling|Wall|Facade|Roof|Ground|Terrain|Perimeter|Gallery)$/, small = [], buckets = new Map();
   for (const p of map.parts) {
     if (p.t >= 1) continue; const c = cls(p), tiny = !p.col && !p.sh && c !== 'glass' && p.n !== 'Cliff', shell = SHELL.test(p.n), S = tiny ? 56 : 96;
     const cell = shell || p.n === 'Cliff' ? '' : Math.floor(p.p[0] / S) + ',' + Math.floor(p.p[2] / S) + (tiny ? ',' + Math.floor((p.p[1] + 1) / 14) : '');
     const wide = tiny && [...p.s].sort((x, y) => x - y)[1] > 0.85; // широкие накладки участвуют в мягких тенях, иначе сквозь них видны тени стены
-    const k = [p.k === 'c' && tiny && p.s[1] < 1 ? 'C' : p.k, c, p.sh ? 1 : 0, p.n === 'Cliff' ? 1 : 0, tiny ? 1 : 0, shell ? 1 : 0, cell, wide ? 1 : 0].join('|'); (buckets.get(k) || buckets.set(k, []).get(k)).push(p);
+    const k = [p.k === 'c' && tiny && p.s[1] < 1 ? 'C' : p.k, c, p.sh ? 1 : 0, p.n === 'Cliff' ? 1 : 0, tiny ? 1 : 0, shell ? 1 : 0, cell, wide ? 1 : 0, LINE.test(p.n) ? 1 : 0].join('|'); (buckets.get(k) || buckets.set(k, []).get(k)).push(p);
   }
   const m4 = new THREE.Matrix4();
   for (const [k, list] of buckets) {
-    const [g, mt, sh, cl, tiny, shell, cell, wide] = k.split('|');
+    const [g, mt, sh, cl, tiny, shell, cell, wide, line] = k.split('|');
     const im = new THREE.InstancedMesh(geos[g], mats[mt], list.length);
     list.forEach((p, i) => { im.setMatrixAt(i, partMatrix(p, m4)); col.set(p.c); if (mt === 'neon') col.multiplyScalar(SOFT.test(p.n) ? 1.1 : uniforms.neon); im.setColorAt(i, col); });
     im.castShadow = sh === '1' && mt !== 'glass' && mt !== 'neon'; im.receiveShadow = mt !== 'neon'; im.frustumCulled = !!cell; im.computeBoundingSphere();
-    (mt === 'glass' || (tiny === '1' && wide === '0') ? noAO : cl === '1' ? far : root).add(im); im.renderOrder = mt === 'glass' ? 5 : shell === '1' ? -2 : 0; if (tiny === '1' && mt !== 'neon') small.push(im); dispose.push(im);
+    (mt === 'glass' || (tiny === '1' && wide === '0') ? noAO : cl === '1' ? far : root).add(im); im.renderOrder = mt === 'glass' ? 5 : shell === '1' ? -2 : 0; if (tiny === '1' && mt !== 'neon' && line === '0') small.push(im); dispose.push(im);
   }
   // ── графика ──
   const cache = new Map(), plane = new THREE.PlaneGeometry(1, 1); plane.rotateY(Math.PI); dispose.push(plane);
