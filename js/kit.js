@@ -318,7 +318,7 @@ export class MapBuilder {
     }
   }
   /** Настройки отделки комнаты: room({ trim: { belt, seam, corn, ceil } }) или meta.trim; false выключает. */
-  _tr(q) { return { belt: true, seam: true, corn: true, ceil: true, ...(this.meta.trim || {}), ...(q.trim === false ? { belt: false, seam: false, corn: false, ceil: false } : q.trim || {}) }; }
+  _tr(q) { return { belt: true, seam: true, corn: true, ceil: true, tint: true, ...(this.meta.trim || {}), ...(q.trim === false ? { belt: false, seam: false, corn: false, ceil: false, tint: false } : q.trim || {}) }; }
   _trim(q, s, sp, cuts, top) {
     const { ax, dir } = SIDES[s], at = plane(q, s), [a0, a1] = span(q, s), T = this._tr(q), o = { col: false, sh: false };
     const lo = sp.lo ? q.y + (sp.loH || 0) : q.y, hi = sp.hi ? (sp.top != null ? sp.top : top - (sp.hiH || 0)) : top, face = at - dir * T_IN;
@@ -326,6 +326,9 @@ export class MapBuilder {
     if (T.belt) for (const y of [sp.lo && lo, sp.hi && hi]) if (y && y > q.y + 0.9 && y < top - 0.6) strip(y - 0.14, y + 0.14, 0.13, T.beltC || shade(sp.c, 0.6), 'Belt');
     if (T.corn) strip(top - 0.42, top, 0.24, T.cornC || this.C.dark, 'Cornice');
     const g = T.step || q.grid || 8, y0 = lo + (sp.lo ? 0.14 : 0.7), y1 = hi - (sp.hi ? 0.14 : T.corn ? 0.42 : 0); // стык идёт в линию со швами пола
+    if (T.seam && T.tint && y1 - y0 > 3) for (let a = Math.floor(a0 / g) * g; a < a1; a += g) { // отдельные панели стены на тон темнее; панели с проёмами не трогаем
+      const b0 = Math.max(a, a0 + T_IN) + 0.08, b1 = Math.min(a + g, a1 - T_IN) - 0.08; if (b1 - b0 < 3 || this._hash(a, at, q.y + dir * 3) > 0.17 || cuts.some((c) => c[0] - 0.9 < b1 && c[2] + 0.9 > b0 && c[1] < y1 && c[3] + 0.9 > y0)) continue;
+      this._slab(ax, b0, b1, y0, y1, face + dir * 0.04, face - dir * 0.02, shade(sp.c, 0.955), { ...o, n: 'WallTint' }); }
     if (T.seam && y1 - y0 > 2) for (let a = Math.ceil((a0 + 2) / g) * g; a < a1 - 1.6; a += g)
       for (const r of subtract([a - 0.06, y0, a + 0.06, y1], cuts.map((c) => [c[0] - 0.9, c[1], c[2] + 0.9, c[3] + 0.9]))) if (r[3] - r[1] > 0.6)
         this._slab(ax, r[0], r[2], r[1], r[3], face + dir * 0.04, face - dir * 0.025, shade(sp.c, 0.7), { ...o, n: 'Seam' });
@@ -351,7 +354,13 @@ export class MapBuilder {
       for (const r of subtract([x - 0.06, z0 + T_IN, x + 0.06, z1 - T_IN], holes)) this.box(r[0], y - 0.1, r[1], r[2], y + 0.03, r[3], c, { n: 'Seam', col: false, sh: false });
     for (let z = Math.ceil((z0 + 2) / g) * g; z < z1 - 1; z += g)
       for (const r of subtract([x0 + T_IN, z - 0.06, x1 - T_IN, z + 0.06], holes)) this.box(r[0], y - 0.1, r[1], r[2], y + 0.03, r[3], c, { n: 'Seam', col: false, sh: false });
+    if (!this._tr(q).tint) return; const f = q.floor || this.C.floor; // часть плит чуть темнее или светлее: пол не выглядит залитым одной краской
+    for (let x = Math.floor(x0 / g) * g; x < x1; x += g) for (let z = Math.floor(z0 / g) * g; z < z1; z += g) { const v = this._hash(x, z, y); if (v > 0.2) continue;
+      const a = [Math.max(x, x0 + T_IN) + 0.07, Math.max(z, z0 + T_IN) + 0.07, Math.min(x + g, x1 - T_IN) - 0.07, Math.min(z + g, z1 - T_IN) - 0.07]; if (a[2] - a[0] < 2 || a[3] - a[1] < 2) continue;
+      for (const r of subtract(a, holes)) this.box(r[0], y - 0.1, r[1], r[2], y + 0.02, r[3], shade(f, v < 0.13 ? 0.93 : 1.05), { n: 'Tile', m: q.floorM || 'Concrete', col: false, sh: false }); }
   }
+  /** Число 0…1, зависящее только от места: одинаково при каждой сборке. */
+  _hash(a, b, c = 0) { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); }
 
   /** light: { c, i, n, dir, len, amb, haze, hd } — световые полосы под потолком и цветная дымка комнаты. */
   _roomLight(q) {
@@ -364,14 +373,25 @@ export class MapBuilder {
       const f = (i + 0.5) / L.n;
       const cx = dir === 'x' ? (x0 + x1) / 2 : x0 + w * f, cz = dir === 'x' ? z0 + d * f : (z0 + z1) / 2;
       if (this.holes.some((h) => h.y0 < y + 1 && h.y1 > y && cx > h.r[0] - 1 && cx < h.r[2] + 1 && cz > h.r[1] - 1 && cz < h.r[3] + 1)) continue;
-      this.lamp(cx, y, cz, dir, len, L.c, L.i, q);
+      this.lamp(cx, y, cz, dir, len, L.c, L.i, q, L.kind);
     }
   }
   /** Потолочная полоса света: (x,y,z) — точка на потолке. */
-  lamp(x, y, z, dir, len, c = '#ffffff', i = 1, room = null) {
-    const h = len / 2;
-    this._slab(dir === 'x' ? 'z' : 'x', (dir === 'x' ? x : z) - h - 0.4, (dir === 'x' ? x : z) + h + 0.4, y - 0.35, y + 0.02, (dir === 'x' ? z : x) - 0.75, (dir === 'x' ? z : x) + 0.75, this.C.dark, { n: 'LampBody', col: false });
-    this._slab(dir === 'x' ? 'z' : 'x', (dir === 'x' ? x : z) - h, (dir === 'x' ? x : z) + h, y - 0.5, y - 0.3, (dir === 'x' ? z : x) - 0.45, (dir === 'x' ? z : x) + 0.45, c, { n: 'LampTube', m: 'Neon', col: false, sh: false });
+  /**
+   * Вид светильника (room.light.kind); сам свет от вида не зависит:
+   * strip — полоса, twin — две тонкие линии, panels — ряд квадратных панелей, round — круглые, pendant — подвесные колпаки, cage — плафоны с решёткой, ring — восьмиугольное кольцо.
+   */
+  lamp(x, y, z, dir, len, c = '#ffffff', i = 1, room = null, kind = 'strip') {
+    const h = len / 2, X = dir === 'x', K = this.C.dark, T = { n: 'LampTube', m: 'Neon', col: false, sh: false }, B = { n: 'LampBody', col: false }, s = { n: 'LampPart', col: false, sh: false };
+    const bar = (a0, a1, y0, y1, t0, t1, cc, o) => this._slab(X ? 'z' : 'x', (X ? x : z) + a0, (X ? x : z) + a1, y0, y1, (X ? z : x) + t0, (X ? z : x) + t1, cc, o); // a — вдоль светильника, t — поперёк
+    const at = (a) => X ? [x + a, z] : [x, z + a], row = (step) => { const n = Math.max(1, Math.round(len / step)); return Array.from({ length: n }, (_, k) => -h + (k + 0.5) * len / n); };
+    if (kind === 'twin') { bar(-h - 0.3, h + 0.3, y - 0.22, y + 0.02, -1.1, 1.1, K, B); for (const k of [-1, 1]) bar(-h, h, y - 0.36, y - 0.16, k * 0.72 - 0.17, k * 0.72 + 0.17, c, T); }
+    else if (kind === 'panels') for (const a of row(5.5)) { bar(a - 1.7, a + 1.7, y - 0.22, y + 0.02, -1.7, 1.7, K, B); bar(a - 1.4, a + 1.4, y - 0.34, y - 0.16, -1.4, 1.4, c, T); }
+    else if (kind === 'round') for (const a of row(6)) { const [px, pz] = at(a); this.cyl('y', px, y - 0.15, pz, 1.5, 0.34, K, B).cyl('y', px, y - 0.3, pz, 1.18, 0.2, c, T); }
+    else if (kind === 'pendant') for (const a of row(7)) { const [px, pz] = at(a); this.bx(px, y - 1.1, pz, 0.14, 1.1, 0.14, K, s).cyl('y', px, y - 1.2, pz, 0.55, 0.5, K, s).cyl('y', px, y - 1.65, pz, 1.35, 0.5, room?.light?.shade || this.C.main, B).cyl('y', px, y - 1.93, pz, 1.08, 0.12, c, T); }
+    else if (kind === 'cage') for (const a of row(5)) { bar(a - 1.9, a + 1.9, y - 0.3, y + 0.02, -0.85, 0.85, K, B); bar(a - 1.6, a + 1.6, y - 0.62, y - 0.26, -0.5, 0.5, c, T); for (const q of [-1, 0, 1]) bar(a + q * 1.05 - 0.07, a + q * 1.05 + 0.07, y - 0.74, y - 0.2, -0.66, 0.66, K, s); }
+    else if (kind === 'ring') { const R = Math.min(5, Math.max(2.6, len * 0.26)), w = 2 * R * Math.tan(Math.PI / 8); for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4, px = x + Math.sin(q) * R, pz = z + Math.cos(q) * R, o = { r: [0, k * 45, 0] }; this.part('b', [px, y - 0.16, pz], [w + 0.5, 0.36, 1.1], K, { ...B, ...o }); this.part('b', [px, y - 0.4, pz], [w + 0.14, 0.2, 0.5], c, { ...T, ...o }); } }
+    else { bar(-h - 0.4, h + 0.4, y - 0.35, y + 0.02, -0.75, 0.75, K, B); bar(-h, h, y - 0.5, y - 0.3, -0.45, 0.45, c, T); for (const k of [-1, 1]) bar(k * (h + 0.1) - 0.3, k * (h + 0.1) + 0.3, y - 0.56, y - 0.1, -0.6, 0.6, K, s); }
     return this.light(dir === 'x' ? [x - h, y - 1, z] : [x, y - 1, z - h], dir === 'x' ? [x + h, y - 1, z] : [x, y - 1, z + h], c, i, 30, room);
   }
   /** Источник света-отрезок без геометрии (координаты с учётом at()). */
@@ -404,6 +424,7 @@ export class MapBuilder {
           const lc = o.o.leaf || C.light;
           S(o.a0 + 0.2, o.a0 + 0.9, o.y0, o.y1 - 0.05, o.at - 0.16, o.at + 0.16, lc, { n: 'DoorLeaf' });
           S(o.a1 - 0.9, o.a1 - 0.2, o.y0, o.y1 - 0.05, o.at - 0.16, o.at + 0.16, lc, { n: 'DoorLeaf' });
+          for (const [e, k] of [[o.a0 + 0.9, 1], [o.a1 - 0.9, -1]]) { S(e - 0.06, e + 0.06, o.y0, o.y1 - 0.05, o.at - 0.1, o.at + 0.1, C.dark, { n: 'DoorSeal', col: false, sh: false }); const m = e - k * 0.36; S(m - 0.3, m + 0.3, o.y0 + 1, o.y0 + 1.7, o.at - 0.2, o.at + 0.2, o.o.sill || C.main, { n: 'LeafBand', col: false, sh: false }); S(m - 0.16, m + 0.16, o.y0 + 4.4, o.y0 + 6.2, o.at - 0.2, o.at + 0.2, C.dark, { n: 'LeafSlit', col: false, sh: false }); }
         }
         const lc = o.o.lamp || '#e9ffe0';
         for (const t of [lo - e, hi + e]) S(mid - 1.2, mid + 1.2, o.y1 + 0.25, o.y1 + 0.5, t - 0.05, t + 0.05, lc, { n: 'DoorLamp', m: 'Neon', col: false, sh: false });

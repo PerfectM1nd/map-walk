@@ -50,31 +50,31 @@ export function make() {
   const scope = (x, y, z, yaw) => M.at(x, y, z, yaw, () => { M.bx(0, 0, 0, 1.1, 0.25, 1.4, C.dark, { ...B, n: 'Scope' }).bx(0, 0.25, -0.45, 0.4, 1.5, 0.4, '#ffffff', { ...B, n: 'Scope' }).bx(0, 0.75, 0.1, 0.9, 0.14, 0.9, C.dark, { ...B, n: 'Scope' }); M.part('b', [0, 1.75, -0.05], [0.42, 0.42, 1.5], '#ffffff', { ...B, r: [-35, 0, 0], n: 'Scope' }); });
 
   // ── 1 этаж ──
-  M.room({ id: 'Hall', name: 'Резервуар', r: [-56, -20, 0, 20], h: 26, volY: -6, wall: { c: C.light, lo: C.main, loH: 3.2, hi: C.dark, hiH: 2 }, walls: { s: { c: C.main, lo: C.dark, loH: 3.2 } }, floor: '#b4b7b3', ceil: '#3a3d40', ext: { c: '#c9ccc8', hi: C.main, top: 25 }, light: L({ i: 2.1, n: 3, dir: 'z', len: 26, amb: 0.5, haze: '#b9cfca', hd: 0.007 }) });
-  M.room({ id: 'CorridorN', name: 'Северный коридор', r: [-56, -32, 0, -20], wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#8f9492', light: L({ n: 1, len: 40, i: 1.5 }) });
+  M.room({ id: 'Hall', name: 'Резервуар', r: [-56, -20, 0, 20], h: 26, volY: -6, wall: { c: C.light, lo: C.main, loH: 3.2, hi: C.dark, hiH: 2 }, walls: { s: { c: C.main, lo: C.dark, loH: 3.2 } }, floor: '#b4b7b3', ceil: '#3a3d40', ext: { c: '#c9ccc8', hi: C.main, top: 25 }, light: L({ kind: 'ring', i: 2.1, n: 3, dir: 'z', len: 26, amb: 0.5, haze: '#b9cfca', hd: 0.007 }) });
+  M.room({ id: 'CorridorN', name: 'Северный коридор', r: [-56, -32, 0, -20], wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#8f9492', light: L({ kind: 'twin', n: 1, len: 40, i: 1.5 }) });
   M.room({ id: 'Filters', name: 'Фильтры', r: [-56, -52, -28, -32], wall: { c: C.accent, lo: '#0c5f5a', loH: 3 }, floor: '#7f9592', light: L({ c: '#d8fff6', amb: 0.4, haze: '#7ecabf', hd: 0.01 }) });
-  M.room({ id: 'WaterLab', name: 'Лаборатория воды', r: [-28, -52, 0, -32], wall: { c: '#eceeec', hi: C.accent, hiH: 2 }, floor: '#d4d7d4', light: L({ i: 1.35 }) });
-  M.room({ id: 'Reagents', name: 'Склад реагентов', r: [0, -52, 32, -20], wall: { c: C.main, lo: C.dark, loH: 4 }, floor: '#9b9e9b', light: L({ amb: 0.36 }) });
-  M.room({ id: 'EastHall', name: 'Восточный холл', r: [0, -20, 32, 12], wall: { c: C.light, lo: C.main, loH: 4 }, floor: '#b8bbb7', light: L({ n: 2, dir: 'z', len: 18 }) });
-  M.room({ id: 'Duty', name: 'Дежурная', r: [0, 12, 32, 30], wall: { c: '#e6e8e5', lo: C.mid, loH: 3 }, floor: '#8b908f', light: L({ n: 1, len: 20 }) });
+  M.room({ id: 'WaterLab', name: 'Лаборатория воды', r: [-28, -52, 0, -32], wall: { c: '#eceeec', hi: C.accent, hiH: 2 }, floor: '#d4d7d4', light: L({ kind: 'twin', i: 1.35 }) });
+  M.room({ id: 'Reagents', name: 'Склад реагентов', r: [0, -52, 32, -20], wall: { c: C.main, lo: C.dark, loH: 4 }, floor: '#9b9e9b', light: L({ kind: 'cage', amb: 0.36 }) });
+  M.room({ id: 'EastHall', name: 'Восточный холл', r: [0, -20, 32, 12], wall: { c: C.light, lo: C.main, loH: 4 }, floor: '#b8bbb7', light: L({ n: 2, dir: 'z', len: 18 }) }); // полоса, а не круглые: средний круг врезался бы в капители колонн
+  M.room({ id: 'Duty', name: 'Дежурная', r: [0, 12, 32, 30], wall: { c: '#e6e8e5', lo: C.mid, loH: 3 }, floor: '#8b908f', light: L({ kind: 'round', n: 1, len: 20 }) });
   M.room({ id: 'Lockers', name: 'Раздевалка', r: [0, 30, 32, 52], wall: { c: C.hot, lo: '#7d1236', loH: 3 }, floor: '#b9bbb9', light: L({ c: '#ffe6ec', amb: 0.36, haze: '#d995a8', hd: 0.009 }) });
-  M.room({ id: 'Check', name: 'Досмотр', r: [-12, 20, 0, 52], wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#8d9290', light: L({ n: 1, dir: 'z', len: 22 }) });
-  M.room({ id: 'Lobby', name: 'Вестибюль', r: [-40, 20, -12, 52], wall: { c: C.main, lo: C.dark, loH: 3 }, floor: '#c2c5c1', light: L({ n: 2, dir: 'z', len: 20, i: 1.8 }) });
-  M.room({ id: 'Archive', name: 'Архив', r: [-56, 20, -40, 52], wall: { c: C.dark, hi: C.main, hiH: 2 }, floor: '#6f7475', light: L({ n: 1, dir: 'z', len: 18, i: 1.1, amb: 0.3 }) });
+  M.room({ id: 'Check', name: 'Досмотр', r: [-12, 20, 0, 52], wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#8d9290', light: L({ kind: 'twin', n: 1, dir: 'z', len: 22 }) });
+  M.room({ id: 'Lobby', name: 'Вестибюль', r: [-40, 20, -12, 52], wall: { c: C.main, lo: C.dark, loH: 3 }, floor: '#c2c5c1', light: L({ kind: 'round', n: 2, dir: 'z', len: 20, i: 1.8 }) });
+  M.room({ id: 'Archive', name: 'Архив', r: [-56, 20, -40, 52], wall: { c: C.dark, hi: C.main, hiH: 2 }, floor: '#6f7475', light: L({ kind: 'cage', n: 1, dir: 'z', len: 18, i: 1.1, amb: 0.3 }) });
   M.room({ id: 'Pumps', name: 'Насосный зал', r: [-96, -32, -56, 20], wall: { c: C.light, lo: C.main, loH: 5 }, floor: '#9da19f', light: L({ n: 2, dir: 'z', len: 34, i: 2 }) });
-  M.room({ id: 'Electrical', name: 'Щитовая', r: [-96, 20, -56, 52], wall: { c: '#3b3e42', lo: C.main, loH: 1.4 }, floor: '#63686a', light: L({ c: '#fff2c4', n: 2, i: 1.2, amb: 0.28, haze: '#a29d7c', hd: 0.007 }) });
-  M.room({ id: 'Vent', name: 'Венткамера', r: [-96, -52, -56, -32], wall: { c: C.mid, lo: C.dark, loH: 3 }, floor: '#737879', light: L({ n: 1, len: 24, i: 1.2, amb: 0.3 }) });
+  M.room({ id: 'Electrical', name: 'Щитовая', r: [-96, 20, -56, 52], wall: { c: '#3b3e42', lo: C.main, loH: 1.4 }, floor: '#63686a', light: L({ kind: 'cage', c: '#fff2c4', n: 2, i: 1.2, amb: 0.28, haze: '#a29d7c', hd: 0.007 }) });
+  M.room({ id: 'Vent', name: 'Венткамера', r: [-96, -52, -56, -32], wall: { c: C.mid, lo: C.dark, loH: 3 }, floor: '#737879', light: L({ kind: 'cage', n: 1, len: 24, i: 1.2, amb: 0.3 }) });
   // отдельный блок
-  M.room({ id: 'Dock', name: 'Погрузочный док', r: [56, -36, 96, 4], wall: { c: C.light, lo: C.main, loH: 5 }, floor: '#a4a7a4', ext: { c: '#cfd2ce', lo: '#2b2d30', loH: 3, hi: C.main, top: 11 }, light: L({ n: 3, i: 1.7 }) });
-  M.room({ id: 'Workshop', name: 'Мастерская', r: [56, 4, 96, 36], wall: { c: C.accent, lo: C.dark, loH: 3 }, floor: '#8a9391', ext: { c: '#cfd2ce', lo: '#2b2d30', loH: 3, hi: C.main, top: 11 }, light: L({ c: '#e2fff8', amb: 0.36, haze: '#8bcfc4', hd: 0.007 }) });
+  M.room({ id: 'Dock', name: 'Погрузочный док', r: [56, -36, 96, 4], wall: { c: C.light, lo: C.main, loH: 5 }, floor: '#a4a7a4', ext: { c: '#cfd2ce', lo: '#2b2d30', loH: 3, hi: C.main, top: 11 }, light: L({ kind: 'cage', n: 3, i: 1.7 }) });
+  M.room({ id: 'Workshop', name: 'Мастерская', r: [56, 4, 96, 36], wall: { c: C.accent, lo: C.dark, loH: 3 }, floor: '#8a9391', ext: { c: '#cfd2ce', lo: '#2b2d30', loH: 3, hi: C.main, top: 11 }, light: L({ kind: 'pendant', c: '#e2fff8', amb: 0.36, haze: '#8bcfc4', hd: 0.007 }) });
   // ── 2 этаж ──
   const y = 14;
-  M.room({ id: 'Servers', name: 'Серверная', r: [-56, -52, -28, -20], y, wall: { c: '#2f3236', hi: C.accent, hiH: 1.5 }, floor: '#54595c', ceil: '#3a3d40', ext: { c: '#c9ccc8', hi: C.main, top: 24 }, light: L({ c: '#9ffbe9', i: 1.7, amb: 0.46, haze: '#2f6b66', hd: 0.007 }) });
-  M.room({ id: 'Analytics', name: 'Аналитика', r: [-28, -52, 0, -20], y, wall: { c: '#eceeec', lo: C.main, loH: 3 }, floor: '#b9bcb9', ext: { c: C.dark, hi: C.main, top: 24 }, light: L({ i: 1.7 }) });
+  M.room({ id: 'Servers', name: 'Серверная', r: [-56, -52, -28, -20], y, wall: { c: '#2f3236', hi: C.accent, hiH: 1.5 }, floor: '#54595c', ceil: '#3a3d40', ext: { c: '#c9ccc8', hi: C.main, top: 24 }, light: L({ kind: 'twin', c: '#9ffbe9', i: 1.7, amb: 0.46, haze: '#2f6b66', hd: 0.007 }) });
+  M.room({ id: 'Analytics', name: 'Аналитика', r: [-28, -52, 0, -20], y, wall: { c: '#eceeec', lo: C.main, loH: 3 }, floor: '#b9bcb9', ext: { c: C.dark, hi: C.main, top: 24 }, light: L({ kind: 'twin', i: 1.7 }) });
   M.room({ id: 'Control', name: 'Диспетчерская', r: [-44, 20, -8, 60], y, wall: { c: C.dark, lo: '#34373b', loH: 3, hi: C.main, hiH: 1.5 }, floor: '#5f6466', ceil: '#2f3235', ext: { c: C.dark, lo: C.main, loH: 1.6, base: 13, hi: C.main, top: 26.5 }, light: L({ c: '#f3ffd0', n: 2, i: 1.3, amb: 0.34, haze: '#8f9c74', hd: 0.006 }) });
-  M.room({ id: 'UpperHall', name: 'Верхний холл', r: [0, -20, 32, 12], y, wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#aeb1ad', light: L({ n: 2, dir: 'z', len: 18 }) });
-  M.room({ id: 'Lounge', name: 'Комната отдыха', r: [0, 12, 32, 36], y, wall: { c: C.accent, hi: C.light, hiH: 3 }, floor: '#cfd1cd', light: L({ i: 1.6, haze: '#a6d8d0', hd: 0.006 }) });
-  M.room({ id: 'Bridge', name: 'Стеклянный мост', r: [32, -10, 56, 2], y, h: 10, wall: { c: C.dark }, floor: '#8c918f', ceil: '#dfe1de', parapet: 0.2, ext: { c: '#d5d8d4', lo: C.dark, loH: 1.4, base: 13 }, light: L({ n: 1, len: 16, i: 1 }) });
+  M.room({ id: 'UpperHall', name: 'Верхний холл', r: [0, -20, 32, 12], y, wall: { c: C.light, lo: C.dark, loH: 3 }, floor: '#aeb1ad', light: L({ kind: 'round', n: 2, dir: 'z', len: 18 }) });
+  M.room({ id: 'Lounge', name: 'Комната отдыха', r: [0, 12, 32, 36], y, wall: { c: C.accent, hi: C.light, hiH: 3 }, floor: '#cfd1cd', light: L({ kind: 'round', i: 1.6, haze: '#a6d8d0', hd: 0.006 }) });
+  M.room({ id: 'Bridge', name: 'Стеклянный мост', r: [32, -10, 56, 2], y, h: 10, wall: { c: C.dark }, floor: '#8c918f', ceil: '#dfe1de', parapet: 0.2, ext: { c: '#d5d8d4', lo: C.dark, loH: 1.4, base: 13 }, light: L({ kind: 'twin', n: 1, len: 16, i: 1 }) });
   M.room({ id: 'Barracks', name: 'Казарма смены', r: [56, -12, 96, 36], y, wall: { c: '#e4e6e3', lo: C.main, loH: 4 }, floor: '#9a9e9c', light: L({ n: 3, i: 1.6 }) });
 
   // ── проёмы ──
@@ -138,8 +138,8 @@ export function make() {
   });
   M.in('CorridorN', () => {
     M.paint(-55.4, -27.2, -0.6, -24.8, 0, C.main); M.duct(-28, 10.7, -30.2, 0, { l: 54, h: 1.2 }); M.pipe([[-55.8, 10.6, -21.6], [-0.2, 10.6, -21.6]], 0.6, C.accent, { flange: 14 });
-    M.lockers(-34.6, 0, -28.8, 90, { n: 2, w: 3, h: 7.5 }).lockers(-20, 0, -23.2, 270, { n: 2, w: 3, h: 7.5 }).crate(-4, 0, -30, 0, { n: '3' });
-    M.chevron('u', -20, 0.1, -26, 3, C.dark, 90, 2).chevron('u', -36, 0.1, -26, 3, C.dark, 270, 2);
+    M.lockers(-34.6, 0, -28.8, 90, { n: 2, w: 3, h: 7.5 }).crate(-4, 0, -30, 0, { n: '3' });
+    M.chevron('u', -13, 0.1, -26, 3, C.dark, 90, 2).chevron('u', -42, 0.1, -26, 3, C.dark, 270, 2); // на открытом полу: под шкафами от стрелок торчали обрубки
   });
   M.in('Filters', () => {
     for (const [x, n] of [[-50, 'F1'], [-42, 'F2']]) M.tank(x, 0, -46, { r: 3, h: 9.5, c: '#dfe1de', band: C.dark, leg: 1, n });
@@ -152,19 +152,19 @@ export function make() {
     M.cross('w', -0.54, 8, -47, 3, C.accent, 0.5);
   });
   M.in('Reagents', () => {
-    for (const z of [-46, -39, -32]) M.shelf(9, 0, z, 0, { w: 12, h: 9 }); M.container(24, 0, -47, 0, { l: 12, h: 7, d: 6, n: '416' }); M.stack(19, 0, -38, 0, { n: 6 }); M.crate(20, 0, -24, 0, { n: '41', w: 4 }).crate(20.5, 0, -28.5, 10, { n: '42', w: 4 }).crate(20.4, 3.2, -28.6, 4, { n: '44', w: 3.6, h: 2.8, c: C.main });
-    M.hatch('u', 25, 0.05, -36, 11, 13, { c: C.dark, step: 3 }); M.text('s', 23.4, 9.7, -51.46, 11, 3.2, 'R-04', C.dark);
+    for (const z of [-46, -39, -32]) M.shelf(9, 0, z, 0, { w: 12, h: 9 }); M.container(24, 0, -47, 0, { l: 12, h: 7, d: 6, n: '416' }); M.stack(19, 0, -38, 0, { n: 6, c: C.mid }); M.crate(20, 0, -24, 0, { n: '41', w: 4 }).crate(20.5, 0, -28.5, 10, { n: '42', w: 4 }).crate(20.4, 3.2, -28.6, 4, { n: '44', w: 3.6, h: 2.8, c: C.main });
+    M.zone(22.8, -42.8, 31, -29.2, 0, { c: '#8f928f' }); M.text('s', 23.4, 9.7, -51.46, 11, 3.2, 'R-04', C.dark);
   });
   M.in('EastHall', () => {
     M.column(11, 0, -4, { n: '2' }).column(21, 0, -4, { n: '3' }); M.bench(27, 0, 10, 0, { w: 8 }).crate(28, 0, -4, 0, { n: '15', w: 5, h: 4 }).barrier(16, 0, 2, 0, { l: 8 });
     M.paint(6, -10.6, 9, 11.4, 0, C.main); M.text('u', 13, 0.05, 8, 7, 4, 'E-1', C.dark); M.chevron('u', 2.4, 0.05, -15.8, 2.4, C.main, 270, 1);
   });
-  M.in('Duty', () => { M.console(20, 0, 14.4, 0, { w: 9, screen: C.main }); M.table(24, 0, 23, 0, { w: 8 }); M.lockers(4, 0, 28.2, 180, { n: 2 }); M.rack(30, 0, 14.6, 0); M.crate(12, 0, 24, 0, { n: 'D4' }).crate(12.1, 3.2, 24, 7, { n: 'D5', w: 3.4, h: 2.6, d: 2.6, c: C.main }); M.text('n', 25, 8.9, 29.46, 8, 3.2, 'DUTY', C.dark, { f: 'wide' }); });
+  M.in('Duty', () => { M.console(20, 0, 14.4, 0, { w: 9, screen: C.main }); M.table(24, 0, 23, 0, { w: 8 }); M.lockers(4, 0, 28.2, 180, { n: 2 }); M.rack(30, 0, 14.6, 0); M.crate(11, 0, 20.9, 0, { n: 'D4' }).crate(11.1, 3.2, 20.9, 7, { n: 'D5', w: 3.4, h: 2.6, d: 2.6, c: C.main }); M.text('n', 25, 8.9, 29.46, 8, 3.2, 'DUTY', C.dark, { f: 'wide' }); });
   M.in('Lockers', () => { M.lockers(9, 0, 49.8, 180, { n: 5, door: C.dark }); M.lockers(27.3, 0, 32.4, 0, { n: 3, door: C.dark }); M.bench(10, 0, 40, 0, { w: 10, c: C.dark }).bench(22, 0, 42, 0, { w: 8, c: C.dark }); M.lockers(17, 0, 45, 90, { n: 2, w: 3, h: 6 }); M.text('w', 31.44, 8, 36, 5, 5, '30', '#ffd9e3'); M.paint(14, 30.6, 18, 51.4, 0, '#ffd9e3'); });
   M.in('Check', () => { for (const z of [27, 32.5]) { M.bx(-10.6, 0, z + 5, 1, 9, 1.4, C.main, { n: 'Scanner' }).bx(-1.4, 0, z + 5, 1, 9, 1.4, C.main, { n: 'Scanner' }).box(-11.1, 8.6, z + 4.3, -0.9, 9.6, z + 5.7, C.main, { n: 'Scanner' }); M.neon(-10.2, 8.4, z + 4.8, -1.8, 8.6, z + 5.2, '#ff3b52', 0.5, 12); } M.hatch('u', -6, 0.05, 24, 9, 5, { c: C.main, step: 2 }); M.crate(-3.4, 0, 48.6, 180, { n: 'X', w: 4 }); });
   M.in('Lobby', () => {
     M.rbox(-34, 0, 26, -20, 3.4, 31, 1.6, C.light, 'y', { n: 'Reception' }); M.rbox(-34.3, 3.4, 25.7, -19.7, 3.8, 31.3, 1.7, C.dark, 'y', { n: 'ReceptionTop' });
-    M.column(-35.3, 0, 48.3, { n: '1' }).column(-16.4, 0, 42, { n: '1' }); M.barrier(-26, 0, 42, 0, { l: 10, hc: C.main, bg: C.dark });
+    M.column(-35.3, 0, 48.3, { n: '1' }).column(-15.6, 0, 42, { n: '1' }); M.barrier(-26, 0, 42, 0, { l: 10, hc: C.main, bg: C.dark });
     M.text('e', -39.46, 7.6, 29, 11, 5, '06', C.dark);
     M.paint(-28, 20.6, -24, 25, 0, C.dark); M.hatch('u', -26, 0.05, 48.5, 15, 4, { c: C.main, step: 2.5 }); M.bench(-15, 0, 48, 90, { w: 6 });
   });
@@ -175,9 +175,9 @@ export function make() {
     M.htank(-74, 0, 2, 90, { l: 12, r: 2.6 }); M.paint(-95, -12, -86, -4, 0, C.dark); M.hatch('u', -91, 0.1, -8, 9, 15, { c: C.main, step: 3 });
     M.text('e', -95.46, 8.6, 11, 12, 4, 'PUMP', C.dark, { f: 'wide' }); M.crate(-60, 0, -6, 90, { n: '22', w: 5, h: 4 }).stack(-60.4, 0, 1, 90); M.console(-93.6, 0, 13.6, 90, { w: 7, screen: C.main });
   });
-  M.in('Electrical', () => { for (let i = 0; i < 6; i++) M.rack(-91 + i * 4.2, 0, 49, 180, { led: C.main }); for (let i = 0; i < 4; i++) M.rack(-80 + i * 4.2, 0, 34, 0, { led: C.main, c: C.main }); M.bx(-74, 0, 38, 17, 9, 1, C.dark, { n: 'Divider' }); M.text('s', -74, 5, 38.53, 14, 5, '220', C.main); M.barrier(-88, 0, 28, 90, { l: 7, hc: C.main, bg: C.dark }); M.hatch('u', -74, 0.05, 30, 18, 2, { c: C.main }); });
-  M.in('Vent', () => { for (const x of [-90, -66]) { M.cyl('z', x, 5.5, -50, 4.2, 2.4, C.dark, { n: 'FanHousing' }).cyl('z', x, 5.5, -48.7, 3.5, 0.3, C.main, { n: 'Fan' }).cyl('z', x, 5.5, -48.5, 1, 0.8, C.dark, { n: 'FanHub' }); } M.duct(-76, 8.6, -39, 0, { l: 38.6, w: 3.8, h: 3, c: '#b5b9b7' }); M.hvac(-84, 0, -37, 0, { w: 8, h: 5, d: 5 }); M.crate(-60.5, 0, -48, 0, { n: '9' }); });
-  M.in('Dock', () => { M.rover(70, 0, -12, 90, { n: '31' }); M.container(89, 0, -24, 90, { l: 14, h: 8, d: 8, n: '573' }); M.stack(60, 0, -14, 90).stack(60, 0, -8, 90, { n: 3 }); M.crate(80, 0, -2, 0, { n: '61', w: 5, h: 4 }).crate(80, 4, -2, 6, { n: '62', w: 4 }).crate(75, 0, -1.6, 0, { n: '63' }); M.hatch('u', 73, 0.05, -29, 24, 10, { c: C.main, step: 4 }); M.text('w', 95.44, 8, -2, 8, 5, 'D2', C.dark); M.barrier(80, 0, -17, 0, { l: 8 }); });
+  M.in('Electrical', () => { for (let i = 0; i < 6; i++) M.rack(-91 + i * 4.2, 0, 49, 180, { led: C.main }); for (let i = 0; i < 4; i++) M.rack(-80 + i * 4.2, 0, 34, 180, { led: C.main, c: C.main }); M.bx(-74, 0, 38, 17, 9, 1, C.dark, { n: 'Divider' }); M.text('s', -74, 5, 38.53, 14, 5, '220', C.main); M.barrier(-88, 0, 28, 90, { l: 7, hc: C.main, bg: C.dark }); M.hatch('u', -74, 0.05, 30, 18, 2, { c: C.main }); });
+  M.in('Vent', () => { for (const x of [-90, -66]) { M.cyl('z', x, 5.5, -50, 4.2, 2.4, C.dark, { n: 'FanHousing' }).cyl('z', x, 5.5, -48.7, 3.5, 0.3, C.main, { n: 'Fan' }).cyl('z', x, 5.5, -48.5, 1, 0.8, C.dark, { n: 'FanHub' }); } M.duct(-76, 8.6, -39, 0, { l: 38.6, w: 3.8, h: 3, c: '#b5b9b7' }); M.hvac(-84, 0, -37, 0, { w: 8, h: 5, d: 5, c: C.main }); M.crate(-60.5, 0, -48, 0, { n: '9' }); });
+  M.in('Dock', () => { M.rover(70, 0, -12, 90, { n: '31' }); M.container(89, 0, -24, 90, { l: 14, h: 8, d: 8, n: '573' }); M.stack(60, 0, -14, 90).stack(60, 0, -8, 90, { n: 3, c: '#dfe1de' }); M.crate(80, 0, -2, 0, { n: '61', w: 5, h: 4 }).crate(80, 4, -2, 6, { n: '62', w: 4 }).crate(75, 0, -1.6, 0, { n: '63' }); M.hatch('u', 73, 0.05, -28.4, 24, 9, { c: C.main, step: 4 }); M.text('w', 95.44, 8, -2, 8, 5, 'D2', C.dark); M.barrier(80, 0, -17, 0, { l: 8 }); });
   M.in('Workshop', () => { M.table(62, 0, 14, 90, { w: 12, d: 5 }); M.shelf(76, 0, 6.2, 0, { w: 14 }); M.htank(74, 0, 19, 0, { l: 11, r: 2.4, c: C.main }); M.lockers(58, 0, 28, 90, { n: 3 }); M.crate(80, 0, 31, 0, { n: '88', w: 5, h: 4 }).barrier(78, 0, 25, 0, { l: 6 }); M.text('n', 82, 8, 35.46, 9, 4, 'W-03', '#dff7f3'); M.hatch('u', 68, 0.05, 31.5, 13, 7, { c: C.main, step: 3 }); });
   M.in('Servers', () => { for (const z of [-47, -38, -29]) for (let i = 0; i < 4; i++) M.rack(-51 + i * 4, y, z, i % 2 ? 180 : 0, { led: i % 2 ? C.accent : C.main }); M.neon(-55.55, y + 0.8, -51, -55.2, y + 1, -21, C.accent, 0.8, 14); M.text('w', -28.56, y + 8, -27, 8, 4, 'SRV', C.accent); });
   M.in('Analytics', () => { M.console(-20, y, -49.4, 0, { w: 8, screen: C.main }).console(-10, y, -49.4, 0, { w: 8, screen: C.main }); M.table(-14, y, -36, 0, { w: 12, d: 6 }); M.box(-19, y + 3, -38, -9, y + 3.2, -34, C.accent, { m: 'Neon', n: 'MapTable', col: false }); M.light([-14, y + 4, -36], [-14, y + 4, -36], C.accent, 0.8, 14); M.lockers(-3, y, -36, 270, { n: 4 }); M.crate(-24, y, -24, 0, { n: 'G1' }); });
@@ -186,7 +186,7 @@ export function make() {
     M.rbox(-33, y, 38, -19, y + 3, 46, 2.4, '#3c4044', 'y', { n: 'HoloTable' }); M.rbox(-32, y + 3, 39, -20, y + 3.2, 45, 2, C.main, 'y', { m: 'Neon', n: 'HoloTop', col: false }); M.light([-26, y + 5, 42], [-26, y + 5, 42], C.main, 1.4, 18);
     M.rack(-42, y, 27, 90, { led: C.main }).rack(-42, y, 31, 90, { led: C.main }); M.barrier(-26, y, 52, 0, { l: 10, c: C.main, h: 4 }); M.crate(-12, y, 34, 0, { n: 'C' }); M.hatch('u', -26, y + 0.05, 57, 28, 3, { c: C.main, step: 2.5 });
   });
-  M.in('UpperHall', () => { M.barrier(14, y, -1, 0, { l: 9 }); M.crate(4, y, 8, 0, { n: '71', w: 5 }).bench(16, y, 10, 0); M.text('n', 20, y + 8.4, 11.46, 9, 3.4, 'E-2', C.dark); M.paint(0.6, -5.2, 22, -2.8, y, C.main); M.lockers(28, y, 4, 270, { n: 3 }); });
+  M.in('UpperHall', () => { M.barrier(14, y, -1, 0, { l: 9, hc: C.main, bg: C.dark }); M.crate(4, y, 8, 0, { n: '71', w: 5 }).bench(16, y, 10, 0); M.text('n', 20, y + 8.4, 11.46, 9, 3.4, 'E-2', C.dark); M.paint(0.6, -5.2, 22, -2.8, y, C.main); M.lockers(28, y, 4, 270, { n: 3 }); });
   M.in('Lounge', () => { M.rbox(6, y, 26, 20, y + 1.6, 32, 1.4, C.main, 'y', { n: 'Sofa' }); M.box(6.4, y + 1.6, 30.4, 19.6, y + 4, 31.8, C.main, { n: 'SofaBack' }); M.table(13, y, 22, 0, { w: 7, h: 2.2 }); M.lockers(26, y, 14.4, 0, { n: 4, h: 8 }); M.roundel('e', 0.56, y + 5, 28, 6.4, C.light, C.accent); });
   M.in('Bridge', () => { M.crate(37.9, y, -7.8, 0, { n: '26', w: 3.8, h: 3.6 }).softcase(50.4, y, -0.3, 180, { w: 4.2, d: 3, c: C.main }); });
   M.in('Barracks', () => { for (const z of [-4, 6, 16, 26]) pod(64, y, z, 90, { l: 8, glow: z % 4 ? C.accent : C.main, open: z === 26 }); for (const z of [1, 21]) M.partition(75, y, z, 90, { l: 12, h: 8 }); M.lockers(93.6, y, 2, 270, { n: 4 }); M.bench(80, y, 6, 90, { w: 10 }); M.text('w', 74.73, y + 5.8, 21, 8, 3.4, 'B-2', C.dark).text('e', 75.27, y + 5.8, 1, 8, 3.4, 'B-1', C.dark); M.crate(80, y, 26, 0, { n: '5', w: 4 }); });
@@ -252,7 +252,7 @@ export function make() {
   // ══ проработка ══ узлы и мелочи поверх готовых комнат; отдельным блоком, чтобы случайный рисунок полок и скал выше не сдвигался
   M.in('Hall', () => {
     // отборная труба: из бассейна вверх, под галереей к гребёнке на северной стене
-    M.pipe([[-22, -4, -8.8], [-22, 10.4, -8.8], [-22, 10.4, -18.85], [-22, 6, -18.85]], 0.6, C.accent, { flange: 6 }); manifold('s', -19.5, -24, 1, { l: 14, n: 5, h: 5.4 }); gauge('s', -19.5, -14, 7.4).mark('s', -14, 5.7, -19.47, { w: 2, h: 0.9, s: 'V-1' });
+    M.pipe([[-22, -4, -8.8], [-22, 10.4, -8.8], [-22, 10.4, -18.85], [-22, 6, -18.85]], 0.6, C.accent, { flange: 6 }); manifold('s', -19.5, -24, 1, { l: 14, n: 5, h: 5.4 }); gauge('s', -19.5, -14, 7.4).mark('s', -14, 5.7, -19.47, { w: 2, h: 0.9, s: 'AQ-1' });
     M.drain(-25, 0, -14.4, 0, { l: 11 });
     // пост у бассейна: пульт, экран уровня, приборы
     M.console(-39, 0, 17.9, 180, { w: 7, screen: C.accent, i: 0 }).screen('n', 19.5, -38.4, 6.2, { w: 6.6, h: 3.4, c: C.accent }); gauge('n', 19.5, -42.9, 8.6, 0.72); gauge('n', 19.5, -42.9, 6.9, 0.72, -30);
@@ -268,7 +268,7 @@ export function make() {
   M.in('Servers', () => M.text('n', -46, y + 9.6, -20.53, 5, 1.1, 'HALL', C.accent).text('s', -46, y + 9.75, -19.47, 6, 1.5, 'SRV', C.dark));
   M.in('CorridorN', () => {
     for (const x of [-52, -28, -4]) M.hanger(x, 10.6, -21.6, 12, { r: 0.6 });
-    M.vent('s', -31.5, -20.4, 7.4, { w: 4 }).mark('s', -20.4, 5.6, -31.47, { w: 4, h: 1.6, s: 'N-12', v: 3 }).mark('n', -28, 6.4, -20.53, { w: 5, h: 1.8, s: 'POOL', v: 2 }).bay('s', -31.5, -52, 3.8, { w: 5.2, h: 5, v: 1 });
+    M.vent('s', -31.5, -20.4, 7.4, { w: 4 }).mark('s', -20.4, 5.6, -31.47, { w: 4, h: 1.6, s: 'N-12', v: 3 }).mark('n', -28, 6.4, -20.59, { w: 5.4, h: 2.2, s: 'POOL', c: '#ffffff', v: 2 }).bay('s', -31.5, -52, 3.8, { w: 5.2, h: 5, v: 1 });
   });
   M.in('Filters', () => {
     for (const x of [-50, -42]) { M.cyl('z', x + 1.4, 1.9, -42.9, 0.42, 1.6, C.main, { ...B, n: 'Outlet' }); wheel('z', x + 1.4, 1.9, -42, 0.8); }
@@ -285,7 +285,7 @@ export function make() {
   M.in('Reagents', () => {
     // поддон с бочками и шланг розлива
     M.bx(10.4, 0, -22.1, 9.6, 0.5, 3.1, C.dark, { ...B, n: 'SpillTray' }).drum(7.4, 0.5, -22.1, { c: '#dfe1de' }).drum(10.2, 0.5, -22.1, { c: C.accent }).drum(13, 0.5, -22.1, { c: '#dfe1de' }).cyl('y', 6.8, 4.4, -22.1, 0.24, 1.2, C.mid, { ...B, n: 'DosePump' }).bx(6.8, 4.96, -22.1, 1.3, 0.18, 0.24, C.dark, { ...B, n: 'DosePump' }).cyl('z', 6.8, 4.5, -22.8, 0.12, 1.4, C.mid, { ...B, n: 'DosePump' }).cyl('y', 6.8, 4.25, -23.4, 0.12, 0.5, C.dark, { ...B, n: 'DosePump' }); M.hose('n', -20.5, 17.4, 4.6, { c: C.accent }).mark('n', 10.2, 7, -20.53, { w: 5.6, h: 2.2, s: 'ACID', v: 4 }); M.drain(10.4, 0, -25, 0, { l: 7 });
-    M.extinguisher('e', 0.5, -34.6).cone(24, 0, -39.6);
+    M.extinguisher('e', 0.5, -34.6);
   });
   M.in('EastHall', () => {
     M.dispenser(19.6, 0, 9.9, 180, { i: 0, c: C.accent }).screen('n', 11.5, 27.2, 5.6, { w: 7, h: 3.8, v: 2 });
@@ -315,7 +315,7 @@ export function make() {
   });
   M.in('Lobby', () => {
     // стойка: световая линия, два монитора, мелочи; табло у входа в зал
-    M.box(-32, 0.9, 30.95, -22, 1.2, 31.08, C.main, { ...S, m: 'Neon', n: 'ReceptionGlow' }).mark('s', -27, 2.4, 31.03, { w: 5, h: 1.6, s: 'POST 06', v: 3 }).monitor(-30.6, 3.8, 28.4, 180).monitor(-27.4, 3.8, 28.4, 180, { c: C.accent }).trinkets(-23.6, 3.8, 28.6, 0, { w: 4 });
+    M.rbox(-34.1, 0, 25.9, -19.9, 0.5, 31.1, 1.65, C.dark, 'y', { ...B, n: 'ReceptionToe' }).rbox(-34.06, 0.9, 25.94, -19.94, 1.2, 31.06, 1.65, C.main, 'y', { ...B, n: 'ReceptionBand' }).box(-32, 0.86, 30.95, -22, 1.24, 31.16, C.main, { ...S, m: 'Neon', n: 'ReceptionGlow' }).mark('s', -27, 2.4, 31.03, { w: 5, h: 1.6, s: 'POST 06', v: 3 }).monitor(-30.6, 3.8, 28.4, 180).monitor(-27.4, 3.8, 28.4, 180, { c: C.accent }).trinkets(-23.6, 3.8, 28.6, 0, { w: 4 });
     M.screen('s', 20.5, -36.2, 5, { w: 5.4, h: 3.4, v: 1 }); plan('s', 20.5, -15.4, 4.5, 5.2, 4.4, 0, 'Lobby');
     pointer(-26, 12, 35.5, 8, 1.9, 1.1, 'HALL', 'EXIT'); M.drain(-26, 0, 45, 0, { l: 10, w: 2 });
   });
@@ -330,7 +330,7 @@ export function make() {
     for (const [x, z, k] of [[-84, -24, 40], [-84, -14, 10], [-66.6, -24, -20], [-66.6, 10, 60]]) { M.bx(x - 3.9, 1, z + 2.1, 0.24, 3.4, 0.24, C.dark, { ...B, n: 'PumpPost' }).bx(x - 3.9, 3.7, z + 2.2, 1.2, 1.7, 0.5, '#dfe1de', { ...B, n: 'PumpBox' }).bx(x - 3.9, 4.7, z + 2.47, 0.7, 0.3, 0.08, C.hot, { ...S, m: 'Neon', n: 'Led' }); gauge('s', z + 0.9, x + 2.7, 9.2, 0.75, k); }
     M.drain(-76, 0, -17, 90, { l: 12 }).plate(-76, 0, 12.6, 0, { w: 5, d: 2.6 });
     // северная стена: гребёнка у P1 и щиты у P3
-    manifold('s', -31.5, -88, 0.8, { l: 11, n: 4, h: 6.4, c2: C.main }); M.text('s', -62.6, 7.4, -31.47, 4.6, 2.6, 'P-34', C.dark);
+    manifold('s', -31.5, -88, 0.8, { l: 11, n: 4, h: 6.4, c2: C.main }); M.text('w', -56.53, 7.8, -19.8, 5.6, 3.2, 'P-34', C.dark);
     // мнемосхема на южной стене, шланг и огнетушитель у двери
     M.screen('n', 19.5, -73.4, 5.8, { w: 9, h: 4.2, v: 2 }); M.vent('e', -95.5, -24, 7.4, { w: 5.6 }).bay('w', -56.5, -8, 5.6, { w: 9, h: 4.6, c: C.light, v: 2 });
   });
@@ -353,7 +353,7 @@ export function make() {
   });
   M.in('Dock', () => {
     // кран-балка с талью над воротами, заправка ровера у западной стены
-    for (const z of [-22.7, -9.4]) M.girder(76, 12, z, 0, { l: 39, h: 1.3 }); M.bx(64, 9.9, -22.7, 2.2, 1.1, 1.6, C.main, { ...B, n: 'Hoist' }).cyl('y', 64, 9.2, -22.7, 0.12, 1.6, C.dark, { ...S, n: 'HoistCable' }).bx(64, 8, -22.7, 0.9, 0.6, 0.5, C.main, { ...S, n: 'HoistHook' });
+    for (const z of [-22.7, -9.4]) M.girder(76, 12, z, 0, { l: 39, h: 1.3 }); M.bx(89, 9.9, -22.7, 2.2, 1.1, 1.6, C.main, { ...B, n: 'Hoist' });
     M.ebox('e', 56.5, -1.2, 3.4, { w: 3, h: 5, up: 3.4, s: 'EV' }).hose('e', 56.5, -4.8, 5.4, { c: C.accent }); M.at(70, 0, -12, 90, () => M.bx(6.1, 2.2, 0, 0.5, 0.6, 3, C.dark, { ...S, n: 'BumperMount' })); for (const x of [66.4, 73.6]) M.bx(x, 0, -14, 1.2, 0.6, 0.8, C.main, { ...S, n: 'Chock' });
     M.mark('n', 88.4, 7.4, 3.47, { w: 6.6, h: 2.6, s: 'OIL', v: 4 }).extinguisher('w', 95.5, -16.2);
     M.drum(87, 0, 1.6).drum(89.8, 0, 1.4, { c: C.accent });
@@ -431,7 +431,7 @@ export function make() {
     manifold('s', 53, -76, 0.1, { l: 5.4, n: 3, h: 2.9 }); M.text('w', 54.97, 7, 19, 15, 5, 'W-03', C.dark);
     // двор: ливневые трапы у дальних углов и крупная разметка зон выхода
     M.drain(-94, 0, -66, 0, { l: 16, w: 2 }).manhole(-82, -0.02, -69).drain(103, 0, -52, 90, { l: 14, w: 2 });
-    M.text('u', 108, 0.08, -62, 15, 6, 'EXIT', C.main).text('u', -110, 0.08, 73, 15, 6, 'EXIT', C.main);
+    M.text('u', 111, 0.08, -60.8, 13, 5.2, 'EXIT', C.main).text('u', -110, 0.08, 73, 15, 6, 'EXIT', C.main);
     M.manhole(-58, -0.02, 60);
   });
 
@@ -467,7 +467,6 @@ export function make() {
   });
   M.in('Reagents', () => {
     M.ribsceil(0.5, -51.5, 31.5, -20.5, 12, { n: 3, h: 1.1, w: 0.9 }).pilaster('n', -20.5, 21.6, 0, { c: C.dark }).pilaster('w', 31.5, -25.75, 0, { c: C.dark });
-    M.cyl('x', 22.4, 0.62, -36.4, 0.6, 1.9, C.main, { ...B, n: 'Canister' }).cyl('x', 23.45, 0.62, -36.4, 0.24, 0.3, C.dark, { ...B, n: 'Canister' }); puddle(24.2, -36.8, 0.03, 1.3);
   });
   M.in('EastHall', () => {
     M.box(12.6, 10.2, -4.9, 19.4, 11.9, -3.1, C.main, { n: 'Lintel', col: false }).box(12.4, 9.96, -5.05, 19.6, 10.24, -2.95, C.dark, { ...S, n: 'LintelEdge' }); for (const [f, k] of [['s', 1], ['n', -1]]) M.text(f, 16, 11.05, -4 + k * 0.93, 6, 1.1, 'SECTOR E', C.dark, { f: 'wide' });
@@ -587,24 +586,68 @@ export function make() {
     for (const x of [-116, -108]) M.bx(x, 0, -73.95, 0.8, 0.9, 7.6, C.dark, { ...B, n: 'Chock' });
     // контрфорсы ограды: ритм на длинной пустой стене
     const rib = (x, z, w, d) => M.bx(x, 0, z, w, 7.05, d, '#aeb3af', { n: 'FenceRib', m: 'Concrete', col: false }).bx(x, 0, z, w + 0.3, 0.8, d + 0.3, C.dark, { ...S, n: 'FenceRibFoot' });
-    for (const x of [-96, -72, -48, -24, 0, 24, 72, 96]) rib(x, -81.7, 1.8, 0.8); for (const x of [-80, -40, -20, 20, 40, 114]) rib(x, 93.7, 1.8, 0.8); for (const z of [-44, -20, 4, 28, 52]) { rib(-125.7, z, 0.8, 1.8); if (z > -44) rib(125.7, z, 0.8, 1.8); }
+    for (const x of [-96, -72, -48, -24, 0, 24, 72, 96]) rib(x, -81.7, 1.8, 0.8); for (const x of [-80, -40, -20, 20, 40]) rib(x, 93.7, 1.8, 0.8); for (const z of [-44, -20, 4, 28, 52]) { rib(-125.7, z, 0.8, 1.8); if (z > -44) rib(125.7, z, 0.8, 1.8); }
     // горизонт: промзоны, вышка, эстакада
     const far = '#96a4a5'; M.farplant(-70, 196, { c: far, w: 90, h: 34, n: 7, yaw: 180 }).farbridge(70, 214, { c: far, l: 240, h: 24, n: 7 }).farmast(118, 176, { c: far, h: 92 }).farplant(212, 34, { c: far, w: 64, h: 30, n: 5, yaw: 270 }).farmast(-196, 60, { c: far, h: 78 });
   });
 
-  // световой контур подвесных панелей: в общем коде он тоньше пикселя издалека и отстоит от плиты на 0.02 — бежит пунктиром; сажаем в плиту и делаем выше
-  // контур подвесных панелей теперь сидит в плите сам (structures.js)
+  // ══ точечный проход ══ слабые места по одному: замена вместо добавления
+  M.in('CorridorN', () => {
+    // бирюзовый отрезок над водоводом: стены и пол между двумя рамами одного цвета — середина коридора узнаётся с обоих концов
+    M.panel('s', -31.5, -31.28, -24.72, 3.16, 11.4, C.accent, { d: 0.07 }).panel('n', -20.5, -31.28, -24.72, 3.16, 11.4, C.accent, { d: 0.07 });
+    for (const [a, b] of [[-31.4, -27.2], [-24.8, -20.6]]) M.paint(-31.28, a, -24.72, b, 0, C.accent);
+    // щит водовода вместо второго такого же шкафа: место и размер укрытия прежние, стояки уходят в трубу над ним
+    M.at(-20, 0, -23.2, 270, () => { M.bx(0, 0, 0, 6.3, 0.6, 2.4, C.dark, { n: 'WaterCabinetBase' }).bx(0, 0.6, 0, 6, 6.9, 2.4, C.accent, { n: 'WaterCabinet' }).bx(0, 7.48, 0, 6.2, 0.24, 2.6, C.dark, { ...B, n: 'WaterCabinetTop' }).bx(0, 1.1, 0, 5.2, 0.9, 2.56, C.dark, { ...B, n: 'WaterCabinetGrille' });
+      for (const [f, k] of [['s', 1], ['n', -1]]) M.text(f, 0, 4.9, k * 1.23, 5.2, 2.5, 'AQ-2', '#ffffff'); });
+    for (const z of [-22.4, -20.9]) M.cyl('y', -20, 9, z, 0.32, 2.9, z < -22 ? C.main : C.light, { ...B, n: 'Riser' }).cyl('y', -20, 7.86, z, 0.46, 0.4, C.dark, { ...S, n: 'Flange' });
+  });
+
+  M.in('Pumps', () => { for (const [x, z] of [[-81.3, -14], [-63.9, -24]]) M.cyl('z', x, 11, z, 1.24, 2.7, C.dark, { ...B, n: 'PipeTee' }); }); // тройник: стояк и магистраль разного цвета врезались друг в друга «крестом»
+  M.in('Dock', () => {
+    // траверса крана села на контейнер: рама по угловым стойкам, проушина под талью
+    M.bx(89, 8.2, -24, 0.9, 0.55, 12.2, C.main, { ...B, n: 'Spreader' }); for (const z of [-30.5, -17.5]) M.bx(89, 8.2, z, 8, 0.55, 0.9, C.main, { ...B, n: 'Spreader' }); M.bx(89, 8.7, -22.7, 0.5, 1.3, 1.1, C.dark, { ...B, n: 'SpreaderLug' });
+    // табло рейсов на южной стене, видно от ворот и от двери: номера настоящих контейнеров — этого, северного и восточного
+    board('n', 3.5, 74.9, 5.6, 6.4, 4.4, [{ t: 'text', x: 0, y: 0, w: 3.4, h: 0.7, s: 'BAY / 31', c: C.main, f: 'mono', al: 'left' }, { t: 'rect', x: 0, y: 0.86, w: 5.6, h: 0.08, c: C.main },
+      ...[['573', 'IN', C.main], ['327', 'OUT', C.accent], ['916', 'WAIT', '#dfe1de']].flatMap(([a, b, c], i) => [{ t: 'rect', x: 0, y: 1.2 + i * 0.82, w: 0.45, h: 0.55, c }, { t: 'text', x: 0.75, y: 1.12 + i * 0.82, w: 2, h: 0.72, s: a, c, f: 'mono', al: 'left' }, { t: 'text', x: 3, y: 1.12 + i * 0.82, w: 2.6, h: 0.72, s: b, c, f: 'mono', al: 'left' }])], { c: '#1d1f22', trim: C.mid });
+    // стальной порог у северных ворот
+    M.plate(76, 0, -34.35, 0, { w: 17, d: 1.8, c: '#7d8285' });
+  });
+  M.in('Yard', () => {
+    // зоны выхода: кольцо со стрелкой к вывеске, четыре огня и вывеска над оградой — видно через весь двор
+    const pad = (x, z, sx, sz, yaw) => { M.decal('u', x, 0.08, z, 12, 12, [{ t: 'ring', x: 6, y: 6, r: 5.2, w: 0.5, c: C.main }, ...[-1.1, 1.1].flatMap((q) => [-1, 1].map((k) => ({ t: 'rect', x: 6 + k * 1.05 - 1.7, y: 6 + q - 0.35, w: 3.4, h: 0.7, c: C.main, rot: (sz < z ? 45 : -45) * k })))]);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) M.cyl('y', x + a * 4.6, 0.14, z + b * 4.6, 0.62, 0.28, C.dark, { ...S, n: 'PadLamp' }).cyl('y', x + a * 4.6, 0.3, z + b * 4.6, 0.4, 0.12, C.main, { ...S, m: 'Neon', n: 'PadGlow' });
+      M.at(sx, 0, sz, yaw, () => { for (const k of [-1, 1]) M.bx(k * 2.6, 0, 0, 0.8, 12.2, 0.8, C.dark, { n: 'ExitPost' }).bx(k * 2.6, 0, 0, 1.3, 0.7, 1.3, C.dark, { ...B, n: 'ExitFoot' }); M.bx(0, 8.8, 0.1, 8.4, 3.2, 0.9, C.main, { n: 'ExitSign', col: false }).bx(0, 11.9, 0.1, 8.7, 0.3, 1.2, C.dark, { ...S, n: 'ExitCap' }).bx(0, 8.6, 0.1, 7.6, 0.24, 0.5, '#ffffff', { ...S, m: 'Neon', n: 'ExitGlow' }).text('s', 0, 10.4, 0.58, 7.4, 2.4, 'EXIT', C.dark); }); };
+    pad(-110, 84, -110, 92.8, 180); pad(114, -70, 113, -80.8, 0);
+    // стороны двора подписаны на ограде: бойцу есть что назвать
+    M.text('e', -125.95, 3.9, -32, 17, 5, 'WEST', C.dark, { f: 'wide' }).text('w', 125.95, 3.9, 40, 17, 5, 'EAST', C.dark, { f: 'wide' }).text('s', -84, 3.9, -81.95, 18, 5, 'NORTH', C.dark, { f: 'wide' });
+    // будка у въезда: стенка в рост укрытия, стекло, монитор, плоская крыша
+    M.box(111.2, 0, 88, 117.4, 3.4, 93.9, C.light, { n: 'Booth' }).box(111.1, 0, 87.9, 117.5, 0.6, 93.95, C.dark, { ...B, n: 'BoothFoot' }).box(111, 3.4, 87.8, 117.6, 3.7, 93.95, C.dark, { ...B, n: 'BoothSill' }).box(111.5, 3.7, 88.3, 117.1, 7.6, 93.6, C.glass, { m: 'Glass', t: 0.6, sh: false, n: 'BoothGlass' });
+    for (const x of [111.5, 117.1]) for (const z of [88.3, 93.5]) M.bx(x, 3.6, z, 0.6, 4.1, 0.6, C.dark, { n: 'BoothPost' });
+    M.box(110.5, 7.6, 87.2, 118.1, 8.4, 94.1, C.main, { n: 'BoothRoof' }).box(110.7, 8.4, 87.4, 117.9, 8.65, 93.9, C.dark, { ...B, n: 'BoothRoofTop' }).box(112, 7.45, 87.5, 116.6, 7.62, 87.9, '#ffffff', { ...S, m: 'Neon', n: 'BoothGlow' }).monitor(113.4, 3.7, 90.4, 150, { c: C.accent }).bx(115.8, 3.7, 91.6, 1.2, 1.6, 1, C.dark, { ...B, n: 'BoothRadio' }).text('n', 114.3, 2.05, 87.97, 4.6, 1.8, 'GATE', C.dark).hatch('w', 111.17, 2, 91, 4.6, 1.8, { c: C.dark, step: 1.3 });
+  });
+  M.in('Facade', () => {
+    // террасы: глухая чёрная стена над складом и глухая жёлтая у казармы получают крупный номер и узел у двери
+    M.text('e', 1.05, 19.6, -35.8, 11, 6.4, 'A-2', C.main).vent('e', 1, -44.4, 20, { w: 6, h: 2.8, c: C.mid, k: '#25272a' });
+    M.text('n', 66.5, 21, -13.05, 13, 6.4, 'B-2', C.dark).canopy('n', -13, 80, 22.95, { w: 9, d: 3.4, c: C.dark }).vent('n', -13, 90.5, 17.6, { w: 6, h: 2.8 });
+  });
+
+  M.in('Vent', () => { // жёлтая вставка короба с надписью: серая комната получает второй ориентир
+    M.box(-75.75, 8.53, -40.98, -69.85, 11.67, -37.02, C.main, { ...B, n: 'DuctSleeve' }); for (const [f, z] of [['n', -41.02], ['s', -36.98]]) M.text(f, -72.8, 10.1, z, 5, 2.2, 'AIR', C.dark, { f: 'wide' });
+  });
+  M.in('Lounge', () => { // спинка дивана с тыла была гладким жёлтым бруском во весь кадр от южной двери
+    M.box(6.3, y + 3.9, 30.3, 19.7, y + 4.12, 31.92, C.dark, { ...B, n: 'SofaCap' }); for (const x of [10.8, 15.2]) M.bx(x, y + 1.7, 31.8, 0.16, 2.2, 0.16, C.dark, { ...S, n: 'SofaSeam' });
+  });
 
   M.spawn(-26, 0, 84, 0, 'A').spawn(76, 0, -70, 180, 'B').spawn(-116, 0, -4, 270, 'C').spawn(112, 0, 78, 45, 'D');
   M.loot(-26, 14, 48.6, 3).loot(-42, 14, -40, 2).loot(-90, 0, 46, 2).loot(64, 14, 30, 2).loot(-14, 0, -46, 1).loot(17, 0, -48, 1);
   M.exit(-110, 0, 84).exit(114, 0, -70);
 
   M.shot('Главный вход', [2, 7, 88], [-22, 11, 48], { fov: 64 });
-  M.shot('Резервуар', [-3, 8, 17.5], [-34, 9, -6], { fov: 82 });
+  M.shot('Резервуар', [-2.5, 23, -14], [-26, 10, 8], { fov: 82 });
   M.shot('Проезд под мостом', [47, 6, 33], [42, 11, -10], { fov: 68 });
   M.shot('Насосный зал', [-59, 8, -4], [-86, 4, -20], { fov: 80 });
   M.shot('Диспетчерская', [-12, 20.4, 57], [-30, 17, 26], { fov: 78 });
-  M.shot('Серверная', [-54, 20.6, -23], [-38, 17, -46], { fov: 82 });
+  M.shot('Серверная', [-30, 21, -41], [-46, 16, -31], { fov: 78 });
   M.shot('Западная терраса', [-62, 24, 26], [-84, 18, -26], { fov: 70 });
   return M.finish();
 }

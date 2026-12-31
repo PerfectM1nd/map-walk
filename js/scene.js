@@ -60,11 +60,12 @@ function packDecals(list, q) {
 /**
  * Срез по этажам. Плоскость отсечения оставила бы стены полыми, и на срезе мигали бы внутренние грани соседних деталей (у них общие координаты).
  * Поэтому деталь укорачивается до высоты среза прямо в вершинном шейдере и остаётся сплошной; то, что целиком выше, схлопывается в точку.
+ * Навесы, крыши вагонов и притолоки (низ не дальше 2.6 от среза) тоже не показываем: иначе они закрывают пол тёмными пятнами.
  * Наклонные детали укорачивать нельзя (исказятся) — их по-прежнему режет плоскость.
  */
 const CUT_GLSL = `uniform float uCut;
 vec4 cutTop(vec4 p, mat4 m){ if(uCut>500.) return p; vec3 c=abs(vec3(m[0].y,m[1].y,m[2].y)); float h=max(max(c.x,c.y),c.z);
-  if(c.x+c.y+c.z>h*1.001) return p; if(m[3].y-h*.5>=uCut-.02) return vec4(m[3].xyz,1.); p.y=min(p.y,uCut-.01); return p; }`;
+  if(c.x+c.y+c.z>h*1.001) return p; float lo=m[3].y-h*.5, hi=m[3].y+h*.5; if(lo>=uCut-1.6||(hi>uCut&&lo>=uCut-2.6)) return vec4(m[3].xyz,1.); p.y=min(p.y,uCut-.01); return p; }`;
 /** Подключает срез к шейдеру материала: положение вершины, тени и (через varying vWP) освещение считаются по укороченной детали. */
 export function solidCut(sh, uCut) {
   sh.uniforms.uCut = uCut;
@@ -115,7 +116,7 @@ export function buildMap(map, uniforms) {
   const inject = (mat, cap) => {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U); solidCut(sh, uniforms.uCut);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\ncentroid varying vec3 vWP; varying vec3 vWN;')
         .replace('vec4 mvPosition=vec4(transformed,1.);', `
         { vec4 wp = vec4(transformed,1.); vec3 wn = objectNormal;
         #ifdef USE_INSTANCING
@@ -124,7 +125,7 @@ export function buildMap(map, uniforms) {
         vWP=(modelMatrix*wp).xyz; vWN=normalize(mat3(modelMatrix)*wn); }
         vec4 mvPosition=vec4(transformed,1.);`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vWP; varying vec3 vWN;
+        centroid varying vec3 vWP; varying vec3 vWN;
         uniform highp usampler2D uIds; uniform highp sampler2D uRooms; uniform vec4 uBox; uniform float uSky; uniform vec3 uCutC; uniform float uGain; uniform float uCut;
         int roomId(vec3 p){ int k=int(floor((p.y+14.6)/14.)); /* граница ярусов чуть ниже пола: иначе пиксель на кромке стены берёт свет комнаты под ней */ ivec2 c=ivec2(floor(p.xz-uBox.xy)); if(k<0||k>=${SLICES}||c.x<0||c.y<0||c.x>=int(uBox.z)||c.y>=int(uBox.w)) return 0; return int(texelFetch(uIds, ivec2(c.x, k*int(uBox.w)+c.y),0).r); }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -143,7 +144,7 @@ export function buildMap(map, uniforms) {
     return mat;
   };
   const clip = uniforms.planes;
-  const base = { side: THREE.DoubleSide, shadowSide: THREE.BackSide, clippingPlanes: clip, clipShadows: true };
+  const base = { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, clippingPlanes: clip, clipShadows: true };
   const mats = {
     matte: inject(new THREE.MeshStandardMaterial({ ...base, roughness: 0.82, metalness: 0 }), true),
     satin: inject(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0.02 }), true),
@@ -155,7 +156,7 @@ export function buildMap(map, uniforms) {
   // Крупная оболочка рисуется первой и закрывает то, что за стенами; остальное разбито на участки, чтобы невидимое отсекалось.
   // Мелочь (без коллизии и тени) не участвует в мягких тенях и в прогулке прячется вдали.
   const SOFT = /^(MonitorGlow|ScreenGlow|DispenserGlow|PodScreen|HangScreen|KioskGlow)$/; // экраны светят слабее ламп, чтобы на них читался рисунок
-  const LINE = /^(Seam|Belt|Cornice|Skirting|Ledge)$/; // линии стен видны всегда, чтобы ничего не появлялось рывком
+  const LINE = /^(Seam|Belt|Cornice|Skirting|Ledge|Tile|WallTint)$/; // линии стен видны всегда, чтобы ничего не появлялось рывком
   const SHELL = /^(Floor|Ceiling|Wall|Facade|Roof|Ground|Terrain|Perimeter|Gallery)$/, small = [], buckets = new Map();
   for (const p of map.parts) {
     if (p.t >= 1) continue; const c = cls(p), tiny = !p.col && !p.sh && c !== 'glass' && p.n !== 'Cliff', shell = SHELL.test(p.n), S = tiny ? 56 : 96;
