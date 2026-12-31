@@ -157,17 +157,19 @@ export class MapBuilder {
       this.part('b', [mx, y + H * 0.52, mz], [0.16, 0.16, len], c, { r: [0, yaw, 0], n: 'Rail', col: false });
       if (o.fill) this.part('b', [mx, y + 1.45, mz], [0.12, 2.5, len], o.fill, { r: [0, yaw, 0], n: 'RailPanel', t: o.t || 0 });
       else this.part('b', [mx, y + 1.7, mz], [0.2, 3.4, len], c, { r: [0, yaw, 0], n: 'RailCollider', t: 1 });
+      if (o.toe !== false) this.part('b', [mx, y + 0.3, mz], [0.12, 0.5, len], shade(c, 0.8), { r: [0, yaw, 0], n: 'ToeBoard', col: false, sh: false });
       const n = Math.max(1, Math.round(len / 7));
       for (let q = (i ? 1 : 0); q <= n; q++) this.bx(x0 + (x1 - x0) * q / n, y, z0 + (z1 - z0) * q / n, 0.3, H, 0.3, c, { n: 'RailPost' });
     }
     return this;
   }
   /** Лестница: старт (x,z) — середина нижней кромки, dir — куда поднимается. Невидимый клин даёт плавный подъём. */
-  stairs(x, y, z, dir, { w = 8, rise = FLOOR, run = 20, c = this.C.mid, side = this.C.main, rails = true, open = true } = {}) {
+  stairs(x, y, z, dir, { w = 8, rise = FLOOR, run = 20, c = this.C.mid, side = this.C.main, rails = true, open = true, nose } = {}) {
     const yaw = { '+z': 0, '+x': 90, '-z': 180, '-x': 270 }[dir];
     return this.at(x, y, z, yaw, () => {
       const n = Math.round(rise), dr = rise / n, dz = run / n;
       for (let i = 0; i < n; i++) this.box(-w / 2, dr * (i + 1) - (open ? 0.45 : dr), dz * i, w / 2, dr * (i + 1) - (i === n - 1 ? 0.03 : 0), dz * (i + 1) + 0.12, c, { n: 'Step', col: false });
+      for (let i = 0; i < n; i++) this.box(-w / 2 + 0.05, dr * (i + 1) - 0.3, dz * i - 0.05, w / 2 - 0.05, dr * (i + 1) + 0.03 - (i === n - 1 ? 0.03 : 0), dz * i + 0.24, nose || shade(c, 1.45), { n: 'Nosing', col: false, sh: false });
       const L = Math.hypot(rise, run), pitch = -Math.atan2(rise, run) * 180 / Math.PI;
       for (const s of [-1, 1]) {
         this.part('b', [s * (w / 2 + 0.2), rise / 2 - 0.35, run / 2], [0.4, 1.7, L], side, { r: [pitch, 0, 0], n: 'Stringer' });
@@ -256,8 +258,9 @@ export class MapBuilder {
       const above = this.rooms.filter((k) => k !== q && Math.abs(k.y - (top + 2)) < 0.01).map((k) => k.r);
       if (q.roof !== false && q.ceil !== false) for (const r of subtract(q.r, [...above, ...holes(top + 1, top + 2)]))
         this._roof(r, top + 2, q.roof || C.roof || C.mid);
-      // стыки плит на полу
+      // стыки плит на полу и на потолке
       if (q.grid && q.floor !== false) this._grid(q, holes(q.y - 1, q.y));
+      if (q.grid && q.ceil !== false && this._tr(q).ceil) this._ceilGrid(q, holes(top, top + 1), top);
 
       for (const s of 'nswe') {
         const { ax, dir } = SIDES[s], at = plane(q, s), [a0, a1] = span(q, s);
@@ -268,6 +271,7 @@ export class MapBuilder {
         if (sp.c !== 'none') for (const [y0, y1, col] of this._bands(sp, q.y, top, q.y))
           for (const r of subtract([a0, y0, a1, y1], cuts))
             this._slab(ax, r[0], r[2], r[1], r[3], at, at - dir * T_IN, col, { n: 'Wall' });
+        if (sp.c !== 'none') this._trim(q, s, sp, cuts, top);
         // плинтус
         if (q.skirt !== false && sp.c !== 'none') for (const r of subtract([a0 + T_IN, q.y, a1 - T_IN, q.y + 0.7], cuts))
           this._slab(ax, r[0], r[2], r[1], r[3], at - dir * T_IN, at - dir * (T_IN + 0.12), q.skirt || C.dark, { n: 'Skirting', col: false });
@@ -277,11 +281,15 @@ export class MapBuilder {
         const es = { ...extDef, ...spec(q.ext, extDef), ...(q.exts[s] ? spec(q.exts[s]) : {}) };
         if (q.exts[s] === false || q.ext === false) continue;
         const inside = (a, y) => { const t = at + dir * 0.5; return ax === 'x' ? this.roomAt(t, y, a) : this.roomAt(a, y, t); };
-        const put = (r, y0b, y1b, base) => {
+        const put = (r, y0b, y1b, base, cap) => {
           let [b0, , b1] = r;
           const ym = (y0b + y1b) / 2;
           if (Math.abs(b0 - a0) < EPS && !inside(a0 - 0.5, ym) && !this._nearRoom(ax, at, dir, a0 - 0.5, ym)) b0 -= (ax === 'z' ? T_OUT : 0);
           if (Math.abs(b1 - a1) < EPS && !inside(a1 + 0.5, ym) && !this._nearRoom(ax, at, dir, a1 + 0.5, ym)) b1 += (ax === 'z' ? T_OUT : 0);
+          const e0 = b0 < a0 - EPS && Math.abs(r[0] - a0) < EPS ? 0.22 : 0, e1 = b1 > a1 + EPS && Math.abs(r[2] - a1) < EPS ? 0.22 : 0;
+          if (cap) for (const k of subtract([b0 - e0, y1b, b1 + e1, y1b + 0.3], cuts)) this._slab(ax, k[0], k[2], k[1], k[3], at - dir * 0.22, at + dir * (T_OUT + 0.22), cap, { n: 'ParapetCap' });
+          const ly = es.lo ? base + (es.loH || 0) : 0; // отлив над цоколем
+          if (es.lo && this.meta.ledge !== false && ly > y0b + 0.5 && ly < y1b - 0.5) for (const k of subtract([b0 - e0, ly - 0.1, b1 + e1, ly + 0.14], cuts)) this._slab(ax, k[0], k[2], k[1], k[3], at + dir * (T_OUT - 0.1), at + dir * (T_OUT + 0.22), shade(es.c, 0.55), { n: 'Ledge', col: false });
           for (const [y0, y1, col] of this._bands(es, y0b, y1b, base))
             for (const k of subtract([b0, y0, b1, y1], cuts))
             {
@@ -302,10 +310,28 @@ export class MapBuilder {
           .map((k) => { const [b0, b1] = span(k, s); return [b0, -999, b1, 999]; });
         const ph = q.parapet ?? this.meta.parapet ?? 1.5;
         if (q.roof !== false && q.ceil !== false) for (const r of subtract([a0, top + 1, a1, top + 2 + ph], [...ab, ...nbTop]))
-          put(r, r[1], r[3], es.base ?? 0);
+          put(r, r[1], r[3], es.base ?? 0, ph > 0.6 && this.meta.cap !== false ? this.meta.cap || C.dark : null);
       }
       if (q.light) this._roomLight(q);
     }
+  }
+  /** Настройки отделки комнаты: room({ trim: { belt, seam, corn, ceil } }) или meta.trim; false выключает. */
+  _tr(q) { return { belt: true, seam: true, corn: true, ceil: true, ...(this.meta.trim || {}), ...(q.trim === false ? { belt: false, seam: false, corn: false, ceil: false } : q.trim || {}) }; }
+  _trim(q, s, sp, cuts, top) {
+    const { ax, dir } = SIDES[s], at = plane(q, s), [a0, a1] = span(q, s), T = this._tr(q), o = { col: false, sh: false };
+    const lo = sp.lo ? q.y + (sp.loH || 0) : q.y, hi = sp.hi ? (sp.top != null ? sp.top : top - (sp.hiH || 0)) : top, face = at - dir * T_IN;
+    const strip = (y0, y1, d, c, n) => { for (const r of subtract([a0 + T_IN, y0, a1 - T_IN, y1], cuts)) if (r[2] - r[0] > 0.3 && r[3] - r[1] > 0.08) this._slab(ax, r[0], r[2], r[1], r[3], face + dir * 0.05, face - dir * d, c, { ...o, n }); };
+    if (T.belt) for (const y of [sp.lo && lo, sp.hi && hi]) if (y && y > q.y + 0.9 && y < top - 0.6) strip(y - 0.14, y + 0.14, 0.13, T.beltC || shade(sp.c, 0.6), 'Belt');
+    if (T.corn) strip(top - 0.42, top, 0.24, T.cornC || this.C.dark, 'Cornice');
+    const g = T.step || q.grid || 8, y0 = lo + (sp.lo ? 0.14 : 0.7), y1 = hi - (sp.hi ? 0.14 : T.corn ? 0.42 : 0); // стык идёт в линию со швами пола
+    if (T.seam && y1 - y0 > 2) for (let a = Math.ceil((a0 + 2) / g) * g; a < a1 - 1.6; a += g)
+      for (const r of subtract([a - 0.06, y0, a + 0.06, y1], cuts.map((c) => [c[0] - 0.9, c[1], c[2] + 0.9, c[3] + 0.9]))) if (r[3] - r[1] > 0.6)
+        this._slab(ax, r[0], r[2], r[1], r[3], face + dir * 0.04, face - dir * 0.025, shade(sp.c, 0.7), { ...o, n: 'Seam' });
+  }
+  _ceilGrid(q, holes, top) {
+    holes = holes.map((h) => [h[0] - 0.15, h[1] - 0.15, h[2] + 0.15, h[3] + 0.15]); const g = q.grid, c = shade(q.ceil || this.C.ceil || this.C.light, 0.74), [x0, z0, x1, z1] = q.r, o = { n: 'Seam', col: false, sh: false };
+    for (let x = Math.ceil((x0 + 2) / g) * g; x < x1 - 1; x += g) for (const r of subtract([x - 0.07, z0 + T_IN, x + 0.07, z1 - T_IN], holes)) this.box(r[0], top - 0.03, r[1], r[2], top + 0.1, r[3], c, o);
+    for (let z = Math.ceil((z0 + 2) / g) * g; z < z1 - 1; z += g) for (const r of subtract([x0 + T_IN, z - 0.07, x1 - T_IN, z + 0.07], holes)) this.box(r[0], top - 0.03, r[1], r[2], top + 0.1, r[3], c, o);
   }
   _roof(r, y, c) {
     this.box(r[0], y - 1, r[1], r[2], y, r[3], c, { n: 'Roof', m: 'Concrete' });
@@ -379,6 +405,14 @@ export class MapBuilder {
         }
         const lc = o.o.lamp || '#e9ffe0';
         for (const t of [lo - e, hi + e]) S(mid - 1.2, mid + 1.2, o.y1 + 0.25, o.y1 + 0.5, t - 0.05, t + 0.05, lc, { n: 'DoorLamp', m: 'Neon', col: false, sh: false });
+        if (o.o.pad !== false) for (const [t, k, q] of [[lo, -1, rn], [hi, 1, rp]]) { // пульт с индикатором; если сбоку тесно — с другой стороны, иначе не ставим
+          const n = q || rn || rp; if (!n) continue; const [s0, s1] = o.axis === 'x' ? [n.r[1], n.r[3]] : [n.r[0], n.r[2]];
+          const ok = (a) => a > s0 + 1.1 && a < s1 - 1.1 && !this.openings.some((w) => w !== o && w.axis === o.axis && Math.abs(w.at - o.at) < 0.02 && over(w.a0 - 0.9, w.a1 + 0.9, a - 0.5, a + 0.5) && over(w.y0, w.y1, o.y0 + 3, o.y0 + 5.5));
+          const a = [k > 0 ? o.a1 + 1.35 : o.a0 - 1.35, k > 0 ? o.a0 - 1.35 : o.a1 + 1.35].find(ok); if (a == null) continue;
+          S(a - 0.42, a + 0.42, o.y0 + 3.6, o.y0 + 5, t, t + k * 0.2, f, { n: 'DoorPad', col: false, sh: false });
+          S(a - 0.26, a + 0.26, o.y0 + 4.55, o.y0 + 4.75, t + k * 0.15, t + k * 0.24, lc, { n: 'PadLed', m: 'Neon', col: false, sh: false });
+          S(a - 0.26, a + 0.26, o.y0 + 3.8, o.y0 + 4.35, t + k * 0.15, t + k * 0.23, C.mid, { n: 'PadKeys', col: false, sh: false });
+        }
         if (o.o.label) for (const [t, face] of [[lo - 0.02, o.axis === 'x' ? 'w' : 'n'], [hi + 0.02, o.axis === 'x' ? 'e' : 's']]) {
           const p = o.axis === 'x' ? [t, o.y1 + 1.75, mid] : [mid, o.y1 + 1.75, t];
           this.text(face, ...p, Math.max(6, o.o.label.length * 1.1), 1.5, o.o.label, o.o.labelC || C.dark, { });
@@ -391,12 +425,20 @@ export class MapBuilder {
         const sc = o.o.shutter || C.light;
         if (drop) for (let i = 0; i < drop / 0.8; i++) S(o.a0, o.a1, o.y1 - 0.8 * (i + 1) + 0.06, o.y1 - 0.8 * i, o.at - (i % 2 ? 0.16 : 0.22), o.at + (i % 2 ? 0.16 : 0.22), sc, { n: 'Shutter' });
         S(o.a0, o.a1, o.y0 - 0.1, o.y0 + 0.09, lo - e, hi + e, o.o.sill || C.main, { n: 'Threshold', col: false, sh: false });
+        if (o.o.trim !== false) for (const [t, k, q] of [[lo - e, -1, rn], [hi + e, 1, rp]]) {
+          for (const a of [o.a0 - 0.41, o.a1 + 0.41]) for (let i = 0; i < 4; i++) S(a - 0.3, a + 0.3, o.y0 + 0.7 + i * 1.1, o.y0 + 1.25 + i * 1.1, t - k * 0.05, t + k * 0.06, o.o.sill || C.main, { n: 'GateMark', col: false, sh: false });
+          if (q && o.y1 + 2.5 < q.y + q.h) { // короб шторы и два маячка
+            S(o.a0 - 0.6, o.a1 + 0.6, o.y1 + 0.9, o.y1 + 2.2, t - k * 0.3, t + k * 0.75, C.mid, { n: 'ShutterBox', col: false });
+            for (const a of [o.a0 + 0.5, o.a1 - 0.5]) S(a - 0.35, a + 0.35, o.y1 + 1.3, o.y1 + 1.8, t + k * 0.7, t + k * 0.95, o.o.lamp || '#ffb52e', { n: 'Beacon', m: 'Neon', col: false, sh: false });
+          }
+        }
       } else if (o.type === 'window') {
         const e = o.o.e ?? 0.25, w = o.o.fw ?? 0.6;
         S(o.a0, o.a1, o.y0, o.y0 + w, lo - e, hi + e, f, { n: 'WindowFrame' });
         S(o.a0, o.a1, o.y1 - w, o.y1, lo - e, hi + e, f, { n: 'WindowFrame' });
         S(o.a0, o.a0 + w, o.y0 + w, o.y1 - w, lo - e, hi + e, f, { n: 'WindowFrame' });
         S(o.a1 - w, o.a1, o.y0 + w, o.y1 - w, lo - e, hi + e, f, { n: 'WindowFrame' });
+        if (o.o.ledge !== false && o.y0 > 1.2) for (const [t, k] of [[lo, -1], [hi, 1]]) S(o.a0 - 0.25, o.a1 + 0.25, o.y0 - 0.24, o.y0 + 0.02, t - k * 0.05, t + k * 0.55, C.mid, { n: 'Sill', col: false });
         const m = o.o.mull || 8, n = Math.max(1, Math.round((o.a1 - o.a0) / m));
         for (let i = 1; i < n; i++) { const a = o.a0 + (o.a1 - o.a0) * i / n; S(a - 0.2, a + 0.2, o.y0 + w, o.y1 - w, o.at - 0.3, o.at + 0.3, f, { n: 'Mullion' }); }
         if (!o.o.open) S(o.a0 + w, o.a1 - w, o.y0 + w, o.y1 - w, o.at - 0.1, o.at + 0.1, o.o.glass || C.glass || '#9fc4c9', { n: 'Glass', m: 'Glass', t: o.o.t ?? 0.72, sh: false });

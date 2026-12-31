@@ -13,7 +13,8 @@ const geos = (() => {
   const w = new THREE.BufferGeometry();
   w.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap((t) => t.flatMap((i) => v[i])), 3));
   w.computeVertexNormals();
-  return { b, c, s, w };
+  const C = new THREE.CylinderGeometry(0.5, 0.5, 1, 14); C.rotateZ(Math.PI / 2); // для тонких трубок и кнопок
+  return { b, c, s, w, C };
 })();
 export { geos };
 
@@ -118,28 +119,36 @@ export function buildMap(map, uniforms) {
   };
   const cls = (p) => p.m === 'Neon' ? 'neon' : p.m === 'Glass' ? 'glass' : (p.m === 'Concrete' || p.m === 'Rock' || p.m === 'Fabric' || p.m === 'Ground') ? 'matte' : 'satin';
 
-  const buckets = new Map();
-  for (const p of map.parts) { if (p.t >= 1) continue; const k = p.k + '|' + cls(p) + '|' + (p.sh ? 1 : 0) + '|' + (p.n === 'Cliff' ? 1 : 0); (buckets.get(k) || buckets.set(k, []).get(k)).push(p); }
+  // Крупная оболочка рисуется первой и закрывает то, что за стенами; остальное разбито на участки, чтобы невидимое отсекалось.
+  // Мелочь (без коллизии и тени) не участвует в мягких тенях и в прогулке прячется вдали.
+  const SOFT = /^(MonitorGlow|ScreenGlow|DispenserGlow|PodScreen|HangScreen|KioskGlow)$/; // экраны светят слабее ламп, чтобы на них читался рисунок
+  const SHELL = /^(Floor|Ceiling|Wall|Facade|Roof|Ground|Terrain|Perimeter|Gallery)$/, small = [], buckets = new Map();
+  for (const p of map.parts) {
+    if (p.t >= 1) continue; const c = cls(p), tiny = !p.col && !p.sh && c !== 'glass' && p.n !== 'Cliff', shell = SHELL.test(p.n), S = tiny ? 56 : 96;
+    const cell = shell || p.n === 'Cliff' ? '' : Math.floor(p.p[0] / S) + ',' + Math.floor(p.p[2] / S) + (tiny ? ',' + Math.floor((p.p[1] + 1) / 14) : '');
+    const wide = tiny && [...p.s].sort((x, y) => x - y)[1] > 0.85; // широкие накладки участвуют в мягких тенях, иначе сквозь них видны тени стены
+    const k = [p.k === 'c' && tiny && p.s[1] < 1 ? 'C' : p.k, c, p.sh ? 1 : 0, p.n === 'Cliff' ? 1 : 0, tiny ? 1 : 0, shell ? 1 : 0, cell, wide ? 1 : 0].join('|'); (buckets.get(k) || buckets.set(k, []).get(k)).push(p);
+  }
   const m4 = new THREE.Matrix4();
   for (const [k, list] of buckets) {
-    const [g, mt, sh, cl] = k.split('|');
+    const [g, mt, sh, cl, tiny, shell, cell, wide] = k.split('|');
     const im = new THREE.InstancedMesh(geos[g], mats[mt], list.length);
-    list.forEach((p, i) => { im.setMatrixAt(i, partMatrix(p, m4)); col.set(p.c); if (mt === 'neon') col.multiplyScalar(uniforms.neon); im.setColorAt(i, col); });
-    im.castShadow = sh === '1' && mt !== 'glass' && mt !== 'neon'; im.receiveShadow = mt !== 'neon'; im.frustumCulled = false;
-    (mt === 'glass' ? noAO : cl === '1' ? far : root).add(im); if (mt === 'glass') im.renderOrder = 5; dispose.push(im);
+    list.forEach((p, i) => { im.setMatrixAt(i, partMatrix(p, m4)); col.set(p.c); if (mt === 'neon') col.multiplyScalar(SOFT.test(p.n) ? 1.1 : uniforms.neon); im.setColorAt(i, col); });
+    im.castShadow = sh === '1' && mt !== 'glass' && mt !== 'neon'; im.receiveShadow = mt !== 'neon'; im.frustumCulled = !!cell; im.computeBoundingSphere();
+    (mt === 'glass' || (tiny === '1' && wide === '0') ? noAO : cl === '1' ? far : root).add(im); im.renderOrder = mt === 'glass' ? 5 : shell === '1' ? -2 : 0; if (tiny === '1' && mt !== 'neon') small.push(im); dispose.push(im);
   }
   // ── графика ──
   const cache = new Map(), plane = new THREE.PlaneGeometry(1, 1); plane.rotateY(Math.PI); dispose.push(plane);
-  for (const d of map.decals) {
-    const key = d.w + '|' + d.h + '|' + JSON.stringify(d.items);
-    let mat = cache.get(key);
-    if (!mat) { const t = drawDecal(d); mat = inject(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false, clippingPlanes: clip }), false); cache.set(key, mat); dispose.push(t, mat); }
-    const me = new THREE.Mesh(plane, mat); decalMatrix(d, me.matrix); me.matrix.multiply(m4.makeScale(d.w, d.h, 1)); me.matrixAutoUpdate = false; me.receiveShadow = true;
-    const n = new THREE.Vector3(0, 0, -1).transformDirection(me.matrix); me.matrix.elements[12] += n.x * 0.05; me.matrix.elements[13] += n.y * 0.05; me.matrix.elements[14] += n.z * 0.05;
-    me.renderOrder = 2; noAO.add(me);
+  for (const d of map.decals) { const key = d.w + '|' + d.h + '|' + JSON.stringify(d.items); (cache.get(key) || cache.set(key, []).get(key)).push(d); }
+  const nv = new THREE.Vector3();
+  for (const list of cache.values()) { // одинаковая графика рисуется одним вызовом
+    const t = drawDecal(list[0]), mat = inject(new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false, clippingPlanes: clip }), false);
+    const me = new THREE.InstancedMesh(plane, mat, list.length); me.receiveShadow = true; me.renderOrder = 2;
+    list.forEach((d, i) => { decalMatrix(d, m4); nv.set(0, 0, -1).transformDirection(m4); m4.multiply(new THREE.Matrix4().makeScale(d.w, d.h, 1)); for (const k of [0, 1, 2]) m4.elements[12 + k] += nv.getComponent(k) * 0.05; me.setMatrixAt(i, m4); });
+    noAO.add(me); dispose.push(t, mat, me);
   }
   Object.values(mats).forEach((m) => dispose.push(m));
-  return { root, noAO, far, dispose() { root.removeFromParent(); dispose.forEach((d) => d.dispose()); } };
+  return { root, noAO, far, small, dispose() { root.removeFromParent(); dispose.forEach((d) => d.dispose()); } };
 }
 
 export function makeSky() {

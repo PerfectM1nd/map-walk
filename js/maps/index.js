@@ -1,4 +1,5 @@
 import '../props.js';
+import '../details.js';
 import * as hydro from './hydro.js';
 import * as depot from './depot.js';
 import * as lab from './lab.js';

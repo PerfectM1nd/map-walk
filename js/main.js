@@ -174,6 +174,7 @@ function drawLabels() {
     e.style.visibility = hit ? 'hidden' : ''; if (!hit) { used.push([x, y, W]); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   }
 }
+const SMALL_FAR = coarse ? 60 : 90; // дальше этого мелочь не рисуется
 const timer = new THREE.Timer(); timer.connect(document);
 const wish = new THREE.Vector3(); let shadowKey = '';
 function frame() {
@@ -198,6 +199,7 @@ function frame() {
   scene.fog.color.lerp(lerpC, kf); scene.fog.density += (fd - scene.fog.density) * kf;
   if (S.walk) { const n = q ? q.name : 'Двор'; if (n !== S.room) { S.room = n; $('room').textContent = n; } }
   sky.position.copy(camera.position);
+  for (const m of S.built.small) m.visible = !S.walk || m.boundingSphere.center.distanceTo(camera.position) - m.boundingSphere.radius < SMALL_FAR;
   const key = S.i + ':' + cutY.toFixed(2); if (key !== shadowKey) { renderer.shadowMap.needsUpdate = true; shadowKey = key; }
   composer.render(dt); drawLabels();
 }
