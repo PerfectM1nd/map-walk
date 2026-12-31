@@ -165,7 +165,7 @@ export function make() {
     M.panel('e', 33, 31, 51, 9.6, 15, C.dark, { d: 0.3 }); M.text('e', 33.34, 12.2, 36, 8, 4.4, '06', C.main); M.hatch('e', 33.34, 12.2, 46, 9, 3.4, { c: C.main, step: 2 });
     M.panel('s', 53, -3, 32.9, 3.2, 14.6, C.dark, { d: 0.25 }); M.text('s', 10, 10.2, 53.3, 19, 7.4, 'HYDRO', C.light, { f: 'wide' }); M.text('s', 26.4, 8.6, 53.3, 11, 10, '06', C.main); M.checker('s', 5, 5.4, 53.3, 12, 3, 8, '#3a3d41'); M.barcode('s', 14.6, 5.4, 53.3, 5, 2, C.light);
     M.panel('s', 53, -96.9, -57, 9.4, 11, C.dark, { d: 0.2 }); M.text('s', -86, 6.4, 53.05, 14, 5, 'P-06', C.dark); M.hatch('s', -66, 6.4, 53.05, 14, 5, { c: C.dark, step: 2.6 });
-    M.glyph('w', -97.05, 6.4, -26, 5, '1110110101111111010110111', C.dark); M.hatch('w', -97.05, 7.4, -40, 16, 5, { c: C.dark, step: 2.6 });
+    M.roundel('w', -97.05, 6.4, -26, 5, C.main, C.dark); M.hatch('w', -97.05, 7.4, -40, 16, 5, { c: C.dark, step: 2.6 });
     M.text('n', -62, 7.2, -53.05, 9, 6, '03', C.dark); M.text('n', 16, 8, -53.05, 22, 6.4, 'R-04', C.dark); M.hatch('n', 16, 3.9, -53.05, 26, 1.4, { c: C.dark });
     M.text('s', 84, 8, 37.05, 16, 5.2, 'DOCK', C.dark, { f: 'wide' });
     M.text('n', 60.5, 7, -37.05, 7, 6, 'D2', C.dark); M.hatch('n', 91, 7, -37.05, 8, 7, { c: C.dark, step: 2 });
